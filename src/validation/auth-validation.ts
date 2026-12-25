@@ -39,5 +39,23 @@ export const signupSchema = z
     }
   });
 
+export const forgotPasswordSchema = z.object({
+  email: z.email(INPUT_REQUIRED_INVALID_ERROR_MESSAGE).trim(),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: z
+      .string(INPUT_REQUIRED_INVALID_ERROR_MESSAGE)
+      .regex(REGEX_PATTERNS.Password, "Password doesn't meet the rules"),
+    confirmPassword: z.string(INPUT_REQUIRED_INVALID_ERROR_MESSAGE),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type LoginSchemaInput = z.infer<typeof loginSchema>;
 export type SignupSchemaInput = z.infer<typeof signupSchema>;

@@ -58,8 +58,12 @@ cp .env.example .env
 | `DATABASE_URL` | PostgreSQL connection string |
 | `BETTER_AUTH_SECRET` | Signs sessions. Generate one with `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | The URL the app runs on, e.g. `http://localhost:3000` |
+| `RESEND_API_KEY` | Production only. API key from [Resend](https://resend.com/) |
+| `EMAIL_FROM` | Production only. Sender, e.g. `Merizo <hello@your-domain.com>`. The domain must be verified in Resend |
 
 The server won't start if one of these is missing.
+
+In development, invitation and password reset emails aren't sent. They're written to `temp/emails.log`, including the links.
 
 ### 3. Database
 
@@ -132,7 +136,7 @@ src/
 
 - **Database** — Use a managed PostgreSQL instance (e.g. Vercel Postgres, Neon, Supabase, RDS).
 - **App** — Build with `bun run build` and run `bun run start`, or deploy to [Vercel](https://vercel.com/) (recommended for Next.js).
-- **Env** — Set `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (your production URL).
+- **Env** — Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your production URL), `RESEND_API_KEY` and `EMAIL_FROM`.
 
 ---
 

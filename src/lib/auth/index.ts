@@ -2,9 +2,11 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization } from "better-auth/plugins";
 import { asc, eq } from "drizzle-orm";
+import { after } from "next/server";
 
 import db from "../db/pg";
 import * as schemas from "../db/pg/drizzle/schemas";
+import { sendEmails } from "../email";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -14,6 +16,8 @@ export const auth = betterAuth({
       organization: schemas.group,
     },
   }),
+  // Send after responding, so timing doesn't reveal which emails have accounts
+  advanced: { backgroundTasks: { handler: (task) => after(task) } },
   // There is no safe way to leave a group yet: shared expenses point at the member
   disabledPaths: ["/organization/leave", "/organization/remove-member"],
   databaseHooks: {
@@ -38,6 +42,19 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     // requireEmailVerification: false,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: ({ user, url }) =>
+      sendEmails([
+        {
+          to: user.email,
+          subject: "Reset your Merizo password",
+          heading: "Reset your password",
+          body: "We received a request to reset your password. This link works once and expires in 1 hour.",
+          action: { label: "Choose a new password", url },
+          footer:
+            "If you didn't ask for this, you can ignore this email. Your password won't change.",
+        },
+      ]),
   },
   plugins: [
     organization({

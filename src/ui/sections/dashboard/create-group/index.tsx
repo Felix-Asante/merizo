@@ -1,12 +1,13 @@
 "use client";
 "use memo";
 import { setActiveGroupClient } from "@/services/groups/groups-service-client";
+import { inviteMembers } from "@/services/groups/invite-actions";
 import { createGroup } from "@/services/groups/groups-service-server";
 import { Form } from "@/ui/base/form";
 import { generateRandomString, slugify } from "@/utils";
 import { generateGroupCode } from "@/utils/group/code-generator";
 import {
-  createGroupSchema,
+  createGroupFormSchema,
   type CreateGroupFormValues,
 } from "@/validation/group-validation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,12 +37,13 @@ export function CreateGroup() {
   );
 
   const form = useForm<CreateGroupFormValues>({
-    resolver: zodResolver(createGroupSchema),
+    resolver: zodResolver(createGroupFormSchema),
     mode: "onChange",
     defaultValues: {
       name: "",
       type: undefined,
       currency: "MAD",
+      memberEmails: [],
     },
   });
 
@@ -72,6 +74,13 @@ export function CreateGroup() {
       toast.success("Group created successfully!");
       if (result.data) {
         await setActiveGroupClient(result.data.id);
+        if (data.memberEmails.length > 0) {
+          const invites = await inviteMembers(
+            result.data.id,
+            data.memberEmails,
+          );
+          if (invites.error) toast.error(invites.error);
+        }
       }
       form.reset();
       setTimeout(() => {

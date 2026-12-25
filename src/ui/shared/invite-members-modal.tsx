@@ -1,8 +1,11 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import { Dialog } from "radix-ui";
 import { XIcon, ShareIcon } from "lucide-react";
 import { Button } from "@/ui/base/button";
+import { inviteMembers } from "@/services/groups/invite-actions";
+import { EmailListInput } from "@/ui/shared/inputs/email-list-input";
 import { BottomSheet } from "@/ui/shared/bottom-sheet";
 import { GroupCodeDisplay } from "@/ui/shared/group-code-display";
 import { useMediaQuery } from "@/ui/hooks/use-media-query";
@@ -12,6 +15,7 @@ import { toast } from "sonner";
 interface InviteMembersModalProps {
   open: boolean;
   onClose: () => void;
+  groupId: string;
   groupName: string;
   inviteCode: string;
 }
@@ -19,10 +23,39 @@ interface InviteMembersModalProps {
 export function InviteMembersModal({
   open,
   onClose,
+  groupId,
   groupName,
   inviteCode,
 }: InviteMembersModalProps) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const [emails, setEmails] = useState<string[]>([]);
+  const [isSending, startSending] = useTransition();
+
+  const handleClose = () => {
+    setEmails([]);
+    onClose();
+  };
+
+  const handleSendInvites = () => {
+    startSending(async () => {
+      try {
+        const { error, sent } = await inviteMembers(groupId, emails);
+        if (error) {
+          toast.error(error);
+          return;
+        }
+        if (sent === 0) {
+          toast.info("They're already members or were invited in the last day.");
+        } else {
+          toast.success(`${sent} ${sent === 1 ? "invite" : "invites"} sent`);
+        }
+        handleClose();
+      } catch {
+        toast.error("We couldn't send the invites. Please try again.");
+      }
+    });
+  };
+
   const handleShareLink = async () => {
     const link = `${window.location.origin}${getJoinPath(inviteCode)}`;
     await navigator.clipboard.writeText(link);
@@ -35,6 +68,8 @@ export function InviteMembersModal({
         Invite people to{" "}
         <span className="font-medium text-foreground">{groupName}</span>
       </p>
+
+      <EmailListInput emails={emails} onChange={setEmails} />
 
       <div className="pt-2 space-y-3">
         <div>
@@ -52,6 +87,18 @@ export function InviteMembersModal({
           Copy Invite Link
         </Button>
 
+        {emails.length > 0 && (
+          <Button
+            type="button"
+            onClick={handleSendInvites}
+            disabled={isSending}
+            className="w-full h-10 rounded-xl"
+          >
+            {isSending
+              ? "Sending..."
+              : `Send ${emails.length} ${emails.length === 1 ? "Invite" : "Invites"}`}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -61,7 +108,7 @@ export function InviteMembersModal({
       <Dialog.Root
         open={open}
         onOpenChange={(v) => {
-          if (!v) onClose();
+          if (!v) handleClose();
         }}
       >
         <Dialog.Portal>
@@ -83,7 +130,7 @@ export function InviteMembersModal({
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Invite Members">
+    <BottomSheet open={open} onClose={handleClose} title="Invite Members">
       {content}
     </BottomSheet>
   );

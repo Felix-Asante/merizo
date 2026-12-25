@@ -5,6 +5,9 @@ import { ShareIcon } from "lucide-react";
 import { Button } from "@/ui/base/button";
 import { GroupCodeDisplay } from "@/ui/shared/group-code-display";
 import { getJoinPath } from "@/utils/group/join-path";
+import { EmailListInput } from "@/ui/shared/inputs/email-list-input";
+import type { CreateGroupFormValues } from "@/validation/group-validation";
+import { useFormContext } from "react-hook-form";
 import { toast } from "sonner";
 
 interface InviteMembersSectionProps {
@@ -12,6 +15,8 @@ interface InviteMembersSectionProps {
 }
 
 export function InviteMembersSection({ groupCode }: InviteMembersSectionProps) {
+  const { watch, setValue } = useFormContext<CreateGroupFormValues>();
+
   const handleShareLink = async () => {
     const link = `${location.origin}${getJoinPath(groupCode)}`;
     await navigator.clipboard.writeText(link);
@@ -28,6 +33,11 @@ export function InviteMembersSection({ groupCode }: InviteMembersSectionProps) {
       <h3 className="text-sm font-semibold text-muted-foreground">
         Invite Members
       </h3>
+
+      <EmailListInput
+        emails={watch("memberEmails")}
+        onChange={(emails) => setValue("memberEmails", emails)}
+      />
 
       <div className="pt-2 space-y-3">
         <div>

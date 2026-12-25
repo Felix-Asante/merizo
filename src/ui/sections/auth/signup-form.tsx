@@ -2,7 +2,8 @@
 import { Button } from "@/ui/base/button";
 import { Form } from "@/ui/base/form";
 import FormInput from "@/ui/shared/inputs/form-input";
-import { EyeIcon, EyeOffIcon, Loader2 } from "lucide-react";
+import { PasswordInput } from "@/ui/shared/inputs/password-input";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -20,8 +21,6 @@ const logger = new Logger("SignupForm");
 export function SignupForm({ redirectTo }: { redirectTo: string }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const form = useForm<SignupSchemaInput>({
     resolver: zodResolver(signupSchema),
@@ -74,45 +73,17 @@ export function SignupForm({ redirectTo }: { redirectTo: string }) {
           placeholder="Email"
           autoComplete="email"
         />
-        <FormInput
+        <PasswordInput
           name="password"
           label="Password"
           placeholder="Password"
           autoComplete="new-password"
-          type={showPassword ? "text" : "password"}
-          endContent={
-            <button
-              type="button"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? (
-                <EyeOffIcon className="size-4" />
-              ) : (
-                <EyeIcon className="size-4" />
-              )}
-            </button>
-          }
         />
-        <FormInput
+        <PasswordInput
           name="confirmPassword"
           label="Confirm Password"
           placeholder="Confirm Password"
           autoComplete="new-password"
-          type={showConfirmPassword ? "text" : "password"}
-          endContent={
-            <button
-              type="button"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-            >
-              {showConfirmPassword ? (
-                <EyeOffIcon className="size-4" />
-              ) : (
-                <EyeIcon className="size-4" />
-              )}
-            </button>
-          }
         />
 
         <div className="sm:col-span-2">

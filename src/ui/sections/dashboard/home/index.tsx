@@ -223,6 +223,7 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
         <InviteMembersModal
           open={inviteModalOpen}
           onClose={() => setInviteModalOpen(false)}
+          groupId={activeGroup.id}
           groupName={activeGroup?.name ?? ""}
           inviteCode={activeGroup?.inviteCode ?? ""}
         />

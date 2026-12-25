@@ -1,5 +1,15 @@
 import type { DbClientOrTransaction } from "@/lib/db/pg";
-import { eq, and, sql, desc, ilike } from "drizzle-orm";
+import {
+  eq,
+  and,
+  or,
+  gt,
+  sql,
+  desc,
+  ilike,
+  inArray,
+  type InferInsertModel,
+} from "drizzle-orm";
 import {
   member,
   group,
@@ -7,6 +17,7 @@ import {
   monthlyPeriods,
   expense,
   expenseSplit,
+  invitation,
 } from "./schemas";
 import db from "@/lib/db/pg";
 
@@ -66,6 +77,44 @@ export class GroupRepo {
       .innerJoin(user, eq(member.userId, user.id))
       .where(eq(member.organizationId, groupId));
     return members;
+  }
+
+  /** Holds the user's row until the transaction ends. */
+  async lockUser(userId: string) {
+    await this.db
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.id, userId))
+      .for("update");
+  }
+
+  /** Invitations to the group, or sent by the user to any group. */
+  async getInvitationsSince(groupId: string, inviterId: string, since: Date) {
+    return this.db
+      .select({
+        email: invitation.email,
+        organizationId: invitation.organizationId,
+        inviterId: invitation.inviterId,
+      })
+      .from(invitation)
+      .where(
+        and(
+          gt(invitation.createdAt, since),
+          or(
+            eq(invitation.organizationId, groupId),
+            eq(invitation.inviterId, inviterId),
+          ),
+        ),
+      );
+  }
+
+  async createInvitations(values: InferInsertModel<typeof invitation>[]) {
+    if (values.length === 0) return [];
+    return this.db.insert(invitation).values(values).returning();
+  }
+
+  async deleteInvitations(ids: string[]) {
+    await this.db.delete(invitation).where(inArray(invitation.id, ids));
   }
 
   async getOrCreateMonthlyPeriod(groupId: string, year: number, month: number) {
