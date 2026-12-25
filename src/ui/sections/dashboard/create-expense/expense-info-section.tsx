@@ -1,5 +1,6 @@
 "use client";
 
+import { isAmountInput } from "@/utils/money";
 import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
@@ -34,9 +35,11 @@ export function ExpenseInfoSection() {
 }
 
 function AmountInput() {
-  const { control } = useFormContext<ExpenseFormValues>();
-  const { symbol } = useCurrency();
-  const [display, setDisplay] = useState("");
+  const { control, getValues } = useFormContext<ExpenseFormValues>();
+  const { symbol, decimals } = useCurrency();
+  const [display, setDisplay] = useState(() =>
+    getValues("amount") > 0 ? String(getValues("amount")) : "",
+  );
 
   return (
     <FormField
@@ -54,7 +57,7 @@ function AmountInput() {
               value={display}
               onChange={(e) => {
                 const raw = e.target.value;
-                if (raw === "" || /^\d*\.?\d{0,2}$/.test(raw)) {
+                if (isAmountInput(raw, decimals)) {
                   setDisplay(raw);
                   const parsed = parseFloat(raw);
                   field.onChange(isNaN(parsed) ? 0 : parsed);
@@ -63,10 +66,11 @@ function AmountInput() {
               onBlur={() => {
                 field.onBlur();
                 if (field.value > 0) {
-                  setDisplay(field.value.toFixed(2));
+                  setDisplay(field.value.toFixed(decimals));
                 }
               }}
-              placeholder="0.00"
+              aria-label="Amount"
+              placeholder={(0).toFixed(decimals)}
               className="text-4xl font-bold bg-transparent outline-none w-full text-center max-w-[200px]"
             />
           </div>

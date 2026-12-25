@@ -10,9 +10,7 @@ export const expenseSchema = z
       .number(INPUT_REQUIRED_INVALID_ERROR_MESSAGE)
       .positive("Amount must be greater than 0")
       .multipleOf(0.01, "Use at most 2 decimals"),
-    date: z
-      .string(INPUT_REQUIRED_INVALID_ERROR_MESSAGE)
-      .min(1, "Date is required"),
+    date: z.iso.date("Date is required"),
     note: z.string().optional(),
     paidById: z
       .string(INPUT_REQUIRED_INVALID_ERROR_MESSAGE)

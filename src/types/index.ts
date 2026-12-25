@@ -3,6 +3,8 @@ import type { ActivityItem } from "./expenses";
 export type CurrencyOption = {
   code: string;
   symbol: string;
+  /** Defaults to 2 */
+  decimals?: number;
   name: string;
 };
 

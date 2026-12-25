@@ -60,3 +60,14 @@ test("bad expenses are rejected", () => {
     assert.ok(!expenseSchema.safeParse(expense(over)).success, JSON.stringify(over));
   }
 });
+
+test("yen splits stay whole", () => {
+  assert.deepEqual(distributeEvenly(100, ["a", "b", "c"], 0), { a: 34, b: 33, c: 33 });
+  const splits = normalizeSplitsToTotal(
+    calculateSplits(100, ["a", "b", "c"], "percentage", { a: 33.34, b: 33.33, c: 33.33 }),
+    100,
+    0,
+  );
+  assert.ok(splits.every((s) => Number.isInteger(s.amount)));
+  assert.equal(splits.reduce((sum, s) => sum + s.amount, 0), 100);
+});

@@ -13,14 +13,19 @@ import type { LoginSchemaInput } from "@/validation/auth-validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema } from "@/validation/auth-validation";
 import { toast } from "sonner";
-import { authService } from "@/services/auth/auth-service";
+import { authService, isEmailNotVerified } from "@/services/auth/auth-service";
+import { AuthLayout } from "@/ui/shared/layouts/auth-layout";
+import { getErrorMessage } from "@/utils/errors";
+import { getJoinPath } from "@/utils/group/join-path";
+import { ConfirmEmailNotice } from "./confirm-email-notice";
 import { Logger } from "@/lib/logger";
 import { Spinner } from "@/ui/base/spinner";
 
 const logger = new Logger("LoginForm");
 
-export function LoginForm({ redirectTo }: { redirectTo: string }) {
+export function LoginForm({ inviteCode }: { inviteCode: string | null }) {
   const [isLoading, setIsLoading] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const router = useRouter();
 
   const form = useForm<LoginSchemaInput>({
@@ -36,8 +41,17 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
 
     try {
       await authService.login(data);
-      router.push(redirectTo);
+      router.push(inviteCode ? getJoinPath(inviteCode) : "/");
     } catch (err) {
+      if (isEmailNotVerified(err)) {
+        try {
+          await authService.sendVerificationEmail(data.email, inviteCode);
+        } catch (sendError) {
+          toast.error(getErrorMessage(sendError));
+        }
+        setUnverifiedEmail(data.email);
+        return;
+      }
       if (err instanceof Error) {
         toast.error(err.message);
       } else {
@@ -50,52 +64,66 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
     }
   };
 
-  return (
-    <Form {...form}>
-      <form
-        method="post"
-        noValidate
-        onSubmit={form.handleSubmit(handleSubmit)}
-        className="space-y-5"
-      >
-        <FormInput
-          name="email"
-          label="Email"
-          placeholder="Email"
-          autoComplete="email"
-          startContent={
-            <MailIcon className="size-4 text-muted-foreground pointer-events-none" />
-          }
-        />
-        <PasswordInput
-          name="password"
-          label="Password"
-          placeholder="Password"
-          autoComplete="current-password"
-          startContent={
-            <LockIcon className="size-4 text-muted-foreground pointer-events-none" />
-          }
-        />
+  if (unverifiedEmail) {
+    return (
+      <ConfirmEmailNotice email={unverifiedEmail} inviteCode={inviteCode} />
+    );
+  }
 
-        <div>
-          <Button
-            type="submit"
-            className="w-full h-11 text-base font-medium"
-            disabled={isLoading}
-          >
-            {isLoading ? <Spinner /> : <></>}
-            {isLoading ? "Logging in..." : "Log in"}
-          </Button>
-          <div className="flex justify-center mt-2">
-            <Link
-              href="/forgot-password"
-              className="text-xs font-medium text-foreground hover:text-primary transition-colors"
+  return (
+    <AuthLayout
+      title="Welcome back"
+      description="Enter your credentials to continue to your account"
+      footerText="Don't have an account?"
+      footerLink={inviteCode ? getJoinPath(inviteCode, "/signup") : "/signup"}
+      footerLinkText="Sign up"
+    >
+      <Form {...form}>
+        <form
+          method="post"
+          noValidate
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="space-y-5"
+        >
+          <FormInput
+            name="email"
+            label="Email"
+            placeholder="Email"
+            autoComplete="email"
+            startContent={
+              <MailIcon className="size-4 text-muted-foreground pointer-events-none" />
+            }
+          />
+          <PasswordInput
+            name="password"
+            label="Password"
+            placeholder="Password"
+            autoComplete="current-password"
+            startContent={
+              <LockIcon className="size-4 text-muted-foreground pointer-events-none" />
+            }
+          />
+
+          <div>
+            <Button
+              type="submit"
+              className="w-full h-11 text-base font-medium"
+              disabled={isLoading}
             >
-              Forgot password?
-            </Link>
+              {isLoading ? <Spinner /> : <></>}
+              {isLoading ? "Logging in..." : "Log in"}
+            </Button>
+            <div className="flex justify-center mt-2">
+              <Link
+                href="/forgot-password"
+                className="text-xs font-medium text-foreground hover:text-primary transition-colors"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </div>
-        </div>
-      </form>
-    </Form>
+        </form>
+      </Form>
+    </AuthLayout>
   );
 }

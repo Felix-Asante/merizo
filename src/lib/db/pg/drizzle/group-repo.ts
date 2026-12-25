@@ -8,6 +8,7 @@ import {
   desc,
   ilike,
   inArray,
+  isNull,
   type InferInsertModel,
 } from "drizzle-orm";
 import {
@@ -33,13 +34,13 @@ export class GroupRepo {
         logo: group.logo,
         inviteCode: group.inviteCode,
         memberCount:
-          sql<number>`(SELECT COUNT(*)::int FROM ${member} WHERE ${member.organizationId} = ${group.id})`.as(
+          sql<number>`(SELECT COUNT(*)::int FROM ${member} WHERE ${member.organizationId} = ${group.id} AND ${member.leftAt} IS NULL)`.as(
             "member_count",
           ),
       })
       .from(group)
       .innerJoin(member, eq(group.id, member.organizationId))
-      .where(eq(member.userId, userId))
+      .where(and(eq(member.userId, userId), isNull(member.leftAt)))
       .groupBy(group.id, group.name, group.slug, group.logo, group.inviteCode);
 
     return groups;
@@ -58,11 +59,16 @@ export class GroupRepo {
       .select()
       .from(member)
       .where(
-        and(eq(member.organizationId, groupId), eq(member.userId, userId)),
+        and(
+          eq(member.organizationId, groupId),
+          eq(member.userId, userId),
+          isNull(member.leftAt),
+        ),
       );
     return memberData[0];
   }
 
+  /** Includes people who left. Check leftAt before giving access. */
   async getGroupMembers(groupId: string) {
     const members = await this.db
       .select({
@@ -72,6 +78,7 @@ export class GroupRepo {
         email: user.email,
         role: member.role,
         createdAt: member.createdAt,
+        leftAt: member.leftAt,
       })
       .from(member)
       .innerJoin(user, eq(member.userId, user.id))
@@ -141,6 +148,36 @@ export class GroupRepo {
         ),
       );
     return period;
+  }
+
+  async lockPeriod(
+    groupId: string,
+    periodId: string,
+    strength: "share" | "update",
+  ) {
+    const [period] = await this.db
+      .select()
+      .from(monthlyPeriods)
+      .where(
+        and(
+          eq(monthlyPeriods.id, periodId),
+          eq(monthlyPeriods.organizationId, groupId),
+        ),
+      )
+      .for(strength);
+    return period;
+  }
+
+  /** Closes the month for the given member, or reopens it for null. */
+  async setPeriodStatus(periodId: string, closedByMemberId: string | null) {
+    await this.db
+      .update(monthlyPeriods)
+      .set({
+        status: closedByMemberId ? "finalized" : "open",
+        finalizedAt: closedByMemberId ? new Date() : null,
+        finalizedByUserId: closedByMemberId,
+      })
+      .where(eq(monthlyPeriods.id, periodId));
   }
 
   async getById(groupId: string) {

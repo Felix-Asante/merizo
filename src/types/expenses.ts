@@ -1,4 +1,5 @@
-import type { SplitMethod } from ".";
+import type { SplitMethod, SplitResult } from ".";
+import type { ActivityLogEntry } from "./activity-log";
 
 export type Expense = {
   id: string;
@@ -15,7 +16,7 @@ export type Expense = {
 
 export type SplitType = "percentage" | "equal" | "custom";
 
-export type CreateExpenseBody = {
+export type ExpenseBody = {
   amount: number;
   title: string;
   date: string;
@@ -24,7 +25,32 @@ export type CreateExpenseBody = {
   paidById: string;
   participantIds: string[];
   customSplits: Record<string, number>;
+};
+
+export type ExpenseMember = { id: string; userId: string; name: string };
+
+export type ExpenseFormData = {
   groupId: string;
+  currentMemberId: string;
+  members: ExpenseMember[];
+  expense: { id: string; values: ExpenseBody } | null;
+};
+
+export type ExpenseDetails = {
+  id: string;
+  title: string;
+  note: string | null;
+  amount: number;
+  date: string;
+  paidById: string;
+  splits: SplitResult[];
+  isClosed: boolean;
+  canManage: boolean;
+  addedById: string;
+  currency: string;
+  currentMemberId: string;
+  members: { id: string; name: string }[];
+  history: ActivityLogEntry[];
 };
 
 export type ActivityItem = {

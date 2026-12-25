@@ -1,12 +1,17 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization } from "better-auth/plugins";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { after } from "next/server";
 
 import db from "../db/pg";
 import * as schemas from "../db/pg/drizzle/schemas";
-import { sendEmails } from "../email";
+import {
+  sendExistingAccountEmail,
+  sendPasswordChangedEmail,
+  sendResetPasswordEmail,
+  sendVerificationEmail,
+} from "../email/auth-emails";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -18,8 +23,13 @@ export const auth = betterAuth({
   }),
   // Send after responding, so timing doesn't reveal which emails have accounts
   advanced: { backgroundTasks: { handler: (task) => after(task) } },
-  // There is no safe way to leave a group yet: shared expenses point at the member
-  disabledPaths: ["/organization/leave", "/organization/remove-member"],
+  disabledPaths: [
+    // There is no safe way to leave a group yet: shared expenses point at the member
+    "/organization/leave",
+    "/organization/remove-member",
+    // Would skip the guess limit and the email in our changePassword action
+    "/change-password",
+  ],
   databaseHooks: {
     session: {
       create: {
@@ -28,7 +38,12 @@ export const auth = betterAuth({
           const [membership] = await db
             .select({ groupId: schemas.member.organizationId })
             .from(schemas.member)
-            .where(eq(schemas.member.userId, session.userId))
+            .where(
+              and(
+                eq(schemas.member.userId, session.userId),
+                isNull(schemas.member.leftAt),
+              ),
+            )
             .orderBy(asc(schemas.member.createdAt))
             .limit(1);
           return {
@@ -41,20 +56,18 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    // requireEmailVerification: false,
+    requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
-    sendResetPassword: ({ user, url }) =>
-      sendEmails([
-        {
-          to: user.email,
-          subject: "Reset your Merizo password",
-          heading: "Reset your password",
-          body: "We received a request to reset your password. This link works once and expires in 1 hour.",
-          action: { label: "Choose a new password", url },
-          footer:
-            "If you didn't ask for this, you can ignore this email. Your password won't change.",
-        },
-      ]),
+    sendResetPassword: ({ user, url }) => sendResetPasswordEmail(user.email, url),
+    onPasswordReset: async ({ user }) => {
+      after(() => sendPasswordChangedEmail(user.email));
+    },
+    onExistingUserSignUp: ({ user }) => sendExistingAccountEmail(user.email),
+  },
+  emailVerification: {
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: ({ user, url }) =>
+      sendVerificationEmail(user.email, url),
   },
   plugins: [
     organization({

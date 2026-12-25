@@ -9,9 +9,14 @@ import type { ExpenseFormValues } from "@/validation/expense-validation";
 interface SubmitButtonProps {
   isLoading: boolean;
   isSuccess: boolean;
+  isEditing: boolean;
 }
 
-export function SubmitButton({ isLoading, isSuccess }: SubmitButtonProps) {
+export function SubmitButton({
+  isLoading,
+  isSuccess,
+  isEditing,
+}: SubmitButtonProps) {
   const { formState } = useFormContext<ExpenseFormValues>();
   const isDisabled = !formState.isValid || isLoading || isSuccess;
 
@@ -31,7 +36,7 @@ export function SubmitButton({ isLoading, isSuccess }: SubmitButtonProps) {
               className="flex items-center gap-2"
             >
               <CheckIcon className="size-5" />
-              Added!
+              {isEditing ? "Saved!" : "Added!"}
             </motion.span>
           ) : isLoading ? (
             <motion.span
@@ -41,7 +46,7 @@ export function SubmitButton({ isLoading, isSuccess }: SubmitButtonProps) {
               className="flex items-center gap-2"
             >
               <Loader2Icon className="size-5 animate-spin" />
-              Adding...
+              {isEditing ? "Saving..." : "Adding..."}
             </motion.span>
           ) : (
             <motion.span
@@ -49,7 +54,7 @@ export function SubmitButton({ isLoading, isSuccess }: SubmitButtonProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
             >
-              Add Expense
+              {isEditing ? "Save Changes" : "Add Expense"}
             </motion.span>
           )}
         </AnimatePresence>

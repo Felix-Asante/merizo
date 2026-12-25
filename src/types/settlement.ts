@@ -22,6 +22,8 @@ export type PeriodBalance = {
 
 export type SettlementRecord = {
   id: string;
+  settlementId: string;
+  periodStatus: "open" | "finalized";
   fromMemberId: string;
   toMemberId: string;
   amount: number;
@@ -36,8 +38,10 @@ export type SettlementRecord = {
 
 export type SettlementPageData = {
   currentUserMemberId: string;
+  isAdmin: boolean;
   members: SettleMember[];
   periods: SettlementPeriod[];
+  closedPeriods: SettlementPeriod[];
   balances: PeriodBalance[];
   settlements: SettlementRecord[];
 };

@@ -1,4 +1,5 @@
 import { useCurrency } from "@/hooks/use-currency";
+import Link from "next/link";
 import { cn } from "@/ui/utils";
 import { UserAvatar } from "@/ui/shared/avatar";
 
@@ -27,6 +28,7 @@ function formatRelativeDate(date: Date): string {
 }
 
 export function ActivityItem({
+  id,
   title,
   amount,
   paidByName,
@@ -42,7 +44,10 @@ export function ActivityItem({
     : -userSplitAmount;
 
   return (
-    <div className="flex items-center gap-3 py-3">
+    <Link
+      href={`/expenses/${id}`}
+      className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl hover:bg-accent/50 transition-colors"
+    >
       <UserAvatar name={paidByName} size="sm" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">
@@ -50,7 +55,11 @@ export function ActivityItem({
           <span className="text-muted-foreground font-normal">paid for</span>{" "}
           {title}
         </p>
-        <p className="text-xs text-muted-foreground">
+        {/* The time depends on the visitor's time zone and language */}
+        <p
+          suppressHydrationWarning
+          className="text-xs text-muted-foreground"
+        >
           {formatRelativeDate(createdAt)}
         </p>
       </div>
@@ -78,6 +87,6 @@ export function ActivityItem({
           {isSettled ? "Settled" : "Pending"}
         </span>
       </div>
-    </div>
+    </Link>
   );
 }

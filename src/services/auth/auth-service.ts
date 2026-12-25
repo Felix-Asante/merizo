@@ -1,4 +1,5 @@
 import { authClient } from "@/lib/auth/client";
+import { getJoinPath } from "@/utils/group/join-path";
 import type { AuthClient, AuthInterface } from "./interface";
 
 const FRIENDLY_MESSAGES: Record<string, string> = {
@@ -7,6 +8,13 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   INVALID_TOKEN:
     "This reset link has expired or was already used. Please request a new one.",
 };
+
+const getVerifiedPath = (inviteCode: string | null) =>
+  inviteCode ? getJoinPath(inviteCode, "/email-verified") : "/email-verified";
+
+export const isEmailNotVerified = (error: unknown) =>
+  error instanceof Error &&
+  (error.cause as { code?: string } | undefined)?.code === "EMAIL_NOT_VERIFIED";
 
 function toFriendlyError(error: { code?: string; message?: string }) {
   const message =
@@ -18,18 +26,32 @@ function toFriendlyError(error: { code?: string; message?: string }) {
 
 export function createAuthService(client: AuthClient): AuthInterface {
   return {
-    async signup(body) {
-      const { data, error } = await client.signUp.email({
+    async signup(body, inviteCode) {
+      const { error } = await client.signUp.email({
         email: body.email,
         password: body.password,
         name: body.name,
+        callbackURL: getVerifiedPath(inviteCode),
       });
+      if (error) throw toFriendlyError(error);
+    },
 
-      if (error) {
-        throw toFriendlyError(error);
-      }
+    async sendVerificationEmail(email, inviteCode) {
+      const { error } = await client.sendVerificationEmail({
+        email,
+        callbackURL: getVerifiedPath(inviteCode),
+      });
+      if (error) throw toFriendlyError(error);
+    },
 
-      return data!.user;
+    async logout() {
+      const { error } = await client.signOut();
+      if (error) throw toFriendlyError(error);
+    },
+
+    async updateName(name) {
+      const { error } = await client.updateUser({ name });
+      if (error) throw toFriendlyError(error);
     },
 
     async login(body) {

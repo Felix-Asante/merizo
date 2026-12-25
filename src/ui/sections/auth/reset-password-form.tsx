@@ -7,6 +7,7 @@ import { Spinner } from "@/ui/base/spinner";
 import { PasswordInput } from "@/ui/shared/inputs/password-input";
 import { getErrorMessage } from "@/utils/errors";
 import {
+  PASSWORD_RULES,
   resetPasswordSchema,
   type ResetPasswordInput,
 } from "@/validation/auth-validation";
@@ -46,7 +47,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           name="password"
           label="New password"
           autoComplete="new-password"
-          description="At least 8 characters, with an uppercase letter, a lowercase letter, a number and one of @ $ ! % * ? &"
+          description={PASSWORD_RULES}
         />
         <PasswordInput
           name="confirmPassword"

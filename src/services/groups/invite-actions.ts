@@ -26,7 +26,7 @@ export async function inviteMembers(
       const plan = await withTransaction(async (tx) => {
         const repo = new GroupRepo(tx);
         const members = await repo.getGroupMembers(groupId);
-        if (!members.some((m) => m.userId === user.id)) {
+        if (!members.some((m) => m.userId === user.id && !m.leftAt)) {
           throw new Error("Forbidden: You are not a member of this group");
         }
 

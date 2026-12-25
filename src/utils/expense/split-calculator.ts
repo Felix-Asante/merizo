@@ -1,38 +1,35 @@
 import type { SplitMethod, SplitResult, SplitPreviewItem } from "@/types";
-import type { GroupMember } from "@/types/groups";
 
+/** Rounds to the currency's smallest unit, keeping the exact total. */
 export function normalizeSplitsToTotal(
   splits: SplitResult[],
   totalAmount: number,
+  decimals = 2,
 ): SplitResult[] {
   if (splits.length === 0) return [];
-  const rounded = splits.map((s) => ({
+  const factor = 10 ** decimals;
+  const units = splits.map((s) => Math.round(s.amount * factor));
+  const diff =
+    Math.round(totalAmount * factor) - units.reduce((sum, u) => sum + u, 0);
+  units[units.lastIndexOf(Math.max(...units))] += diff;
+  return splits.map((s, i) => ({
     memberId: s.memberId,
-    amount: Math.round(s.amount * 100) / 100,
+    amount: units[i] / factor,
   }));
-  const sum = rounded.reduce((acc, s) => acc + s.amount, 0);
-  const diff = Math.round((totalAmount - sum) * 100) / 100;
-  if (Math.abs(diff) < 0.01) return rounded;
-  const idx = rounded.reduce<number>((best, s, i) =>
-    s.amount >= (rounded[best]?.amount ?? 0) ? i : best,
-  0);
-  rounded[idx] = {
-    ...rounded[idx],
-    amount: Math.round((rounded[idx].amount + diff) * 100) / 100,
-  };
-  return rounded;
 }
 
-/** Splits a total into 2-decimal parts that add up to it exactly. */
+/** Splits a total into rounded parts that add up to it exactly. */
 export function distributeEvenly(
   total: number,
   ids: string[],
+  decimals = 2,
 ): Record<string, number> {
-  const cents = Math.round(total * 100);
-  const base = Math.floor(cents / ids.length);
-  const remainder = cents - base * ids.length;
+  const factor = 10 ** decimals;
+  const units = Math.round(total * factor);
+  const base = Math.floor(units / ids.length);
+  const remainder = units - base * ids.length;
   return Object.fromEntries(
-    ids.map((id, i) => [id, (base + (i < remainder ? 1 : 0)) / 100]),
+    ids.map((id, i) => [id, (base + (i < remainder ? 1 : 0)) / factor]),
   );
 }
 
@@ -68,14 +65,14 @@ export function calculatePreview(
   participantIds: string[],
   splitMethod: SplitMethod,
   customSplits: Record<string, number>,
-  members: GroupMember[],
+  members: { id: string; name: string }[],
   currentUserId: string,
+  decimals = 2,
 ): SplitPreviewItem[] {
-  const splits = calculateSplits(
+  const splits = normalizeSplitsToTotal(
+    calculateSplits(totalAmount, participantIds, splitMethod, customSplits),
     totalAmount,
-    participantIds,
-    splitMethod,
-    customSplits,
+    decimals,
   );
   const memberMap = new Map(members.map((m) => [m.id, m]));
   const payerIsCurrentUser = paidById === currentUserId;

@@ -1,5 +1,8 @@
 "use client";
 
+import { undoSettlement } from "@/services/expenses/settlement-actions";
+import { ConfirmDialog } from "@/ui/shared/confirm-dialog";
+import { toast } from "sonner";
 import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -10,13 +13,17 @@ import { formatPeriodLabel } from "@/lib/settlement-engine";
 import type { SettleMember, SettlementRecord } from "@/types/settlement";
 
 interface SettlementHistoryProps {
+  groupId: string;
   settlements: SettlementRecord[];
   members: SettleMember[];
+  isAdmin: boolean;
 }
 
 export function SettlementHistory({
+  groupId,
   settlements,
   members,
+  isAdmin,
 }: SettlementHistoryProps) {
   const { format } = useCurrency();
   const [expanded, setExpanded] = useState(false);
@@ -26,6 +33,12 @@ export function SettlementHistory({
     const m = getMember(id);
     return m?.isCurrentUser ? "You" : (m?.name ?? "Unknown");
   };
+
+  const canUndo = (record: SettlementRecord) =>
+    record.periodStatus === "open" &&
+    (isAdmin ||
+      !!getMember(record.fromMemberId)?.isCurrentUser ||
+      !!getMember(record.toMemberId)?.isCurrentUser);
 
   if (settlements.length === 0) return null;
 
@@ -108,9 +121,35 @@ export function SettlementHistory({
                       </p>
                     )}
                   </div>
-                  <span className="text-sm font-semibold text-emerald-400">
-                    {format(record.amount)}
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="text-sm font-semibold text-emerald-400">
+                      {format(record.amount)}
+                    </span>
+                    {canUndo(record) && (
+                      <ConfirmDialog
+                        trigger={
+                          <button
+                            type="button"
+                            className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                          >
+                            Undo
+                          </button>
+                        }
+                        title="Undo this settlement?"
+                        description={`The ${format(record.amount)} payment will be removed and the debt will come back.`}
+                        confirmLabel="Undo settlement"
+                        destructive
+                        onConfirm={async () => {
+                          const { error } = await undoSettlement(
+                            groupId,
+                            record.settlementId,
+                          );
+                          if (!error) toast.success("Settlement undone");
+                          return error;
+                        }}
+                      />
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

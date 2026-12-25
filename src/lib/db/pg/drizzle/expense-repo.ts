@@ -9,9 +9,7 @@ import {
   settlementItems,
 } from "./schemas/expense-schema";
 import type { InferInsertModel } from "drizzle-orm";
-import { and, desc, eq, sql } from "drizzle-orm";
-import { member } from "./schemas/group-schema";
-import { user } from "./schemas/auth-schema";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 
 type ExpenseInsertSchema = InferInsertModel<typeof expense>;
 type ExpenseSplitInsertSchema = InferInsertModel<typeof expenseSplit>;
@@ -37,50 +35,50 @@ export class ExpenseRepo {
     return newExpenseSplits;
   }
 
-  async getUnsettledPeriods(groupId: string) {
-    return this.db
+  async getExpense(groupId: string, expenseId: string) {
+    const [row] = await this.db
       .select({
-        id: monthlyPeriods.id,
-        year: monthlyPeriods.year,
-        month: monthlyPeriods.month,
-        status: monthlyPeriods.status,
-      })
-      .from(monthlyPeriods)
-      .where(
-        and(
-          eq(monthlyPeriods.organizationId, groupId),
-          eq(monthlyPeriods.status, "open"),
-        ),
-      );
-  }
-
-  async getTotalPaidPerMember(periodId: string) {
-    return this.db
-      .select({
-        memberId: expense.paidByUserId,
-        memberName: user.name,
-        totalPaid: sql<string>`COALESCE(SUM(${expense.amount}), 0)`,
+        ...getTableColumns(expense),
+        periodStatus: monthlyPeriods.status,
       })
       .from(expense)
-      .innerJoin(member, eq(member.id, expense.paidByUserId))
-      .innerJoin(user, eq(user.id, member.userId))
-      .where(eq(expense.periodId, periodId))
-      .groupBy(expense.paidByUserId, user.name);
+      .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, expense.periodId))
+      .where(
+        and(eq(expense.id, expenseId), eq(expense.organizationId, groupId)),
+      );
+    return row;
   }
 
-  async getTotalOwedPerMember(periodId: string) {
+  async lockExpense(groupId: string, expenseId: string) {
+    const [row] = await this.db
+      .select()
+      .from(expense)
+      .where(
+        and(eq(expense.id, expenseId), eq(expense.organizationId, groupId)),
+      )
+      .for("update");
+    return row;
+  }
+
+  async getSplits(expenseId: string) {
     return this.db
-      .select({
-        memberId: expenseSplit.memberId,
-        memberName: user.name,
-        totalOwed: sql<string>`COALESCE(SUM(${expenseSplit.amount}), 0)`,
-      })
+      .select()
       .from(expenseSplit)
-      .innerJoin(expense, eq(expense.id, expenseSplit.expenseId))
-      .innerJoin(member, eq(member.id, expenseSplit.memberId))
-      .innerJoin(user, eq(user.id, member.userId))
-      .where(eq(expense.periodId, periodId))
-      .groupBy(expenseSplit.memberId, user.name);
+      .where(eq(expenseSplit.expenseId, expenseId));
+  }
+
+  async update(expenseId: string, values: Partial<ExpenseInsertSchema>) {
+    await this.db.update(expense).set(values).where(eq(expense.id, expenseId));
+  }
+
+  async delete(expenseId: string) {
+    await this.db.delete(expense).where(eq(expense.id, expenseId));
+  }
+
+  async deleteSplits(expenseId: string) {
+    await this.db
+      .delete(expenseSplit)
+      .where(eq(expenseSplit.expenseId, expenseId));
   }
 
   /** What each member is up or down in every open period of the group. */
@@ -130,6 +128,8 @@ export class ExpenseRepo {
     return this.db
       .select({
         id: settlementItems.id,
+        settlementId: settlementItems.settlementId,
+        periodStatus: monthlyPeriods.status,
         fromMemberId: settlementItems.fromMemberId,
         toMemberId: settlementItems.toMemberId,
         amount: settlementItems.amount,
@@ -145,6 +145,32 @@ export class ExpenseRepo {
       .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, settlements.periodId))
       .where(eq(monthlyPeriods.organizationId, groupId))
       .orderBy(desc(settlements.createdAt));
+  }
+
+  async getSettlementItems(groupId: string, settlementId: string) {
+    return this.db
+      .select({
+        ...getTableColumns(settlementItems),
+        periodId: settlements.periodId,
+      })
+      .from(settlementItems)
+      .innerJoin(settlements, eq(settlements.id, settlementItems.settlementId))
+      .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, settlements.periodId))
+      .where(
+        and(
+          eq(settlements.id, settlementId),
+          eq(monthlyPeriods.organizationId, groupId),
+        ),
+      );
+  }
+
+  /** Returns false if it was already gone. */
+  async deleteSettlement(settlementId: string) {
+    const deleted = await this.db
+      .delete(settlements)
+      .where(eq(settlements.id, settlementId))
+      .returning({ id: settlements.id });
+    return deleted.length > 0;
   }
 
   async createSettlement(

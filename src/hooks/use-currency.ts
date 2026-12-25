@@ -1,6 +1,6 @@
 import { CURRENCIES } from "@/config/constants";
 import { authClient } from "@/lib/auth/client";
-import { formatMoney } from "@/utils/money";
+import { formatMoney, getCurrencyDecimals } from "@/utils/money";
 
 export function useCurrency() {
   const { data: activeGroup } = authClient.useActiveOrganization();
@@ -8,6 +8,7 @@ export function useCurrency() {
 
   return {
     symbol: CURRENCIES.find((c) => c.code === code)?.symbol ?? "",
+    decimals: getCurrencyDecimals(code),
     format: (amount: number) => formatMoney(amount, code),
   };
 }

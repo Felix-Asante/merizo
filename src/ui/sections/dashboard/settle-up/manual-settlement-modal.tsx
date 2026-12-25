@@ -2,7 +2,7 @@
 
 import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
-import { useForm, useFormContext } from "react-hook-form";
+import { useForm, useFormContext, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
 import { Dialog } from "radix-ui";
@@ -38,6 +38,7 @@ interface ManualSettlementModalProps {
   onClose: () => void;
   members: SettleMember[];
   periods: SettlementPeriod[];
+  isAdmin: boolean;
   onSubmit: (data: ManualSettlementFormValues) => Promise<void>;
 }
 
@@ -46,23 +47,32 @@ export function ManualSettlementModal({
   onClose,
   members,
   periods,
+  isAdmin,
   onSubmit,
 }: ManualSettlementModalProps) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [isSuccess, setIsSuccess] = useState(false);
+
+  const myId = members.find((m) => m.isCurrentUser)?.id ?? "";
 
   const form = useForm<ManualSettlementFormValues>({
     resolver: zodResolver(manualSettlementSchema),
     mode: "onChange",
     defaultValues: {
       periodId: periods[0]?.id ?? "",
-      fromId: "",
+      fromId: isAdmin ? "" : myId,
       toId: "",
       amount: 0,
       note: "",
       date: new Date().toISOString().split("T")[0],
     },
   });
+
+  const [fromId, toId] = useWatch({
+    control: form.control,
+    name: ["fromId", "toId"],
+  });
+  const canRecord = isAdmin || fromId === myId || toId === myId;
 
   const handleClose = () => {
     form.reset();
@@ -108,6 +118,11 @@ export function ManualSettlementModal({
             label="To (recipient)"
             members={members}
           />
+          {!canRecord && (
+            <p role="alert" className="text-xs text-destructive">
+              You can only record payments you made or received.
+            </p>
+          )}
           <AmountField />
           <div className="grid grid-cols-2 gap-3">
             <FormInput name="date" label="Date" type="date" />
@@ -116,7 +131,11 @@ export function ManualSettlementModal({
           <Button
             type="submit"
             className="w-full h-11 rounded-xl"
-            disabled={form.formState.isSubmitting || !form.formState.isValid}
+            disabled={
+              form.formState.isSubmitting ||
+              !form.formState.isValid ||
+              !canRecord
+            }
           >
             {form.formState.isSubmitting ? (
               <>

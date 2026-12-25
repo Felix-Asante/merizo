@@ -2,7 +2,7 @@
 "use memo";
 
 import { useCurrentUser } from "@/hooks/api/use-current-user";
-import type { GroupMember } from "@/types/groups";
+import type { ExpenseMember } from "@/types/expenses";
 import { Input } from "@/ui/base/input";
 import { useMediaQuery } from "@/ui/hooks/use-media-query";
 import { UserAvatar } from "@/ui/shared/avatar";
@@ -14,15 +14,13 @@ import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { MemberSkimmer } from "./member-skimmer";
 
 interface PaidBySectionProps {
-  members: GroupMember[];
-  isMembersLoading: boolean;
+  members: ExpenseMember[];
 }
 
 export function PaidBySection(props: PaidBySectionProps) {
-  const { members, isMembersLoading } = props;
+  const { members } = props;
   const { watch, setValue } = useFormContext<ExpenseFormValues>();
   const paidById = watch("paidById");
   const [open, setOpen] = useState(false);
@@ -92,14 +90,11 @@ export function PaidBySection(props: PaidBySectionProps) {
     </div>
   );
 
-  const trigger = isMembersLoading ? (
-    <MemberSkimmer />
-  ) : (
+  const trigger = (
     <motion.button
       type="button"
       whileTap={{ scale: 0.98 }}
       className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/5 border border-primary/15 hover:bg-primary/10 transition-colors"
-      disabled={isMembersLoading}
     >
       <UserAvatar name={payer?.name ?? ""} size="sm" />
       <span className="flex-1 text-sm font-semibold text-left truncate">

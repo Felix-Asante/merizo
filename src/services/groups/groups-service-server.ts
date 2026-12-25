@@ -117,22 +117,6 @@ export async function joinGroupWithCode(inviteCode: string) {
   }
 }
 
-export async function getGroupMembers(groupId: string) {
-  try {
-    const members = await withAuthenticatedUser(async (user) => {
-      const members = await groupRepo.getGroupMembers(groupId);
-      if (!members.some((m) => m.userId === user.id)) {
-        throw new Error("You are not a member of this group");
-      }
-      return members;
-    });
-    return { error: null, data: members };
-  } catch (error) {
-    logger.error("Failed to get group members", error as Error);
-    return { error: error, data: [] };
-  }
-}
-
 export async function getGroupActivity(groupId: string) {
   try {
     const activity = await withAuthenticatedUser(async (user) => {

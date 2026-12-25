@@ -16,7 +16,7 @@ test("a wrong web address gets a friendly message", async () => {
   const service = failingWith({ code: "INVALID_ORIGIN", message: "Invalid origin" });
   await assert.rejects(service.login(credentials), /usual link/);
   await assert.rejects(
-    service.signup({ ...credentials, name: "A", confirmPassword: "x" }),
+    service.signup({ ...credentials, name: "A", confirmPassword: "x" }, null),
     /usual link/,
   );
 });

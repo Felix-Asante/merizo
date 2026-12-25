@@ -2,7 +2,7 @@
 "use memo";
 
 import { useCurrentUser } from "@/hooks/api/use-current-user";
-import type { GroupMember } from "@/types/groups";
+import type { ExpenseMember } from "@/types/expenses";
 import { Input } from "@/ui/base/input";
 import { useMediaQuery } from "@/ui/hooks/use-media-query";
 import { UserAvatar } from "@/ui/shared/avatar";
@@ -14,17 +14,15 @@ import { CheckIcon, SearchIcon, UsersIcon } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { MemberSkimmer } from "./member-skimmer";
 
 interface SplitBetweenSectionProps {
-  members: GroupMember[];
-  isMembersLoading: boolean;
+  members: ExpenseMember[];
 }
 
 const MAX_VISIBLE_AVATARS = 5;
 
 export function SplitBetweenSection(props: SplitBetweenSectionProps) {
-  const { members, isMembersLoading } = props;
+  const { members } = props;
   const { watch, setValue, formState } = useFormContext<ExpenseFormValues>();
   const participantIds = watch("participantIds") ?? [];
   const error = formState.errors.participantIds?.message;
@@ -138,9 +136,7 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
     </div>
   );
 
-  const trigger = isMembersLoading ? (
-    <MemberSkimmer />
-  ) : (
+  const trigger = (
     <motion.button
       type="button"
       whileTap={{ scale: 0.98 }}

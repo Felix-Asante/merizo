@@ -19,6 +19,7 @@ interface SettlementOptionsProps {
   suggestions: SettlementSuggestion[];
   members: SettleMember[];
   currentUserMemberId: string;
+  isAdmin: boolean;
   periodId: string;
   periods: SettlementPeriod[];
   onSettle: (suggestion: SettlementSuggestion) => void;
@@ -28,6 +29,7 @@ export function SettlementOptions({
   suggestions,
   members,
   currentUserMemberId,
+  isAdmin,
   periodId,
   periods,
   onSettle,
@@ -125,14 +127,16 @@ export function SettlementOptions({
                   </span>
                 </div>
               </div>
-              <Button
-                size="sm"
-                variant={isUserInvolved ? "default" : "outline"}
-                className="rounded-xl h-8 px-3 text-xs shrink-0"
-                onClick={() => onSettle(suggestion)}
-              >
-                Settle
-              </Button>
+              {(isUserInvolved || isAdmin) && (
+                <Button
+                  size="sm"
+                  variant={isUserInvolved ? "default" : "outline"}
+                  className="rounded-xl h-8 px-3 text-xs shrink-0"
+                  onClick={() => onSettle(suggestion)}
+                >
+                  Settle
+                </Button>
+              )}
             </motion.div>
           );
         })}

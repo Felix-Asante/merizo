@@ -6,6 +6,7 @@ import {
   generateSuggestions,
   getPeriodSettlementStatus,
   getSettlementProgress,
+  isMonthOver,
 } from "./settlement-engine";
 
 const balance = (
@@ -71,4 +72,11 @@ test("months are not offset against each other", () => {
     youAreOwed: 25,
     net: 15,
   });
+});
+
+test("a month is over only once the next one starts", () => {
+  const now = new Date("2026-01-15T00:00:00Z");
+  assert.ok(isMonthOver(2025, 11, now));
+  assert.ok(!isMonthOver(2026, 0, now));
+  assert.ok(!isMonthOver(2026, 1, now));
 });

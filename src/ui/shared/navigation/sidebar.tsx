@@ -63,7 +63,10 @@ export function Sidebar() {
 
       <Separator className="my-4" />
 
-      <div className="flex items-center gap-3 px-2">
+      <Link
+        href="/profile"
+        className="flex items-center gap-3 p-2 rounded-xl hover:bg-accent transition-colors"
+      >
         <UserAvatar name={currentUser?.name ?? ""} size="sm" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium truncate">
@@ -73,7 +76,7 @@ export function Sidebar() {
             {currentUser?.email ?? ""}
           </p>
         </div>
-      </div>
+      </Link>
     </aside>
   );
 }

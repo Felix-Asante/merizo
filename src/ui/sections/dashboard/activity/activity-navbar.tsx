@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeftIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 export function ActivityNavbar() {
@@ -14,7 +15,13 @@ export function ActivityNavbar() {
       >
         <ArrowLeftIcon className="size-5" />
       </button>
-      <h1 className="text-lg font-semibold">Activity</h1>
+      <h1 className="flex-1 text-lg font-semibold">Activity</h1>
+      <Link
+        href="/history"
+        className="text-sm text-primary font-medium hover:underline"
+      >
+        Change history
+      </Link>
     </nav>
   );
 }

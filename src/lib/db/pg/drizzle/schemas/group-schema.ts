@@ -43,6 +43,8 @@ export const member = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").default("member").notNull(),
+    // Set instead of deleting the row, because shared expenses point at it
+    leftAt: timestamp("left_at"),
     createdAt: timestamp("created_at").notNull(),
   },
   (table) => [

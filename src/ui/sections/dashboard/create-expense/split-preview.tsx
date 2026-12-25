@@ -9,10 +9,10 @@ import { cn } from "@/ui/utils";
 import { UserAvatar } from "@/ui/shared/avatar";
 import { calculatePreview } from "@/utils/expense/split-calculator";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
-import type { GroupMember } from "@/types/groups";
+import type { ExpenseMember } from "@/types/expenses";
 
 interface SplitPreviewProps {
-  members: GroupMember[];
+  members: ExpenseMember[];
   currentUserId: string;
 }
 
@@ -20,7 +20,7 @@ const COLLAPSED_LIMIT = 3;
 
 export function SplitPreview({ members, currentUserId }: SplitPreviewProps) {
   const { watch } = useFormContext<ExpenseFormValues>();
-  const { format } = useCurrency();
+  const { format, decimals } = useCurrency();
   const amount = watch("amount");
   const paidById = watch("paidById");
   const participantIds = watch("participantIds");
@@ -41,6 +41,7 @@ export function SplitPreview({ members, currentUserId }: SplitPreviewProps) {
     customSplits,
     members,
     currentUserId,
+    decimals,
   );
 
   if (preview.length === 0) return null;

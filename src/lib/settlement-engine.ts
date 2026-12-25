@@ -33,6 +33,10 @@ export function formatPeriodLabel(year: number, month: number): string {
   return `${MONTH_NAMES[month]} ${year}`;
 }
 
+export function isMonthOver(year: number, month: number, now = new Date()) {
+  return year * 12 + month < now.getUTCFullYear() * 12 + now.getUTCMonth();
+}
+
 export function getPeriodLabel(
   periodId: string,
   periods: SettlementPeriod[],

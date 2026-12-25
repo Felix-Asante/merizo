@@ -5,6 +5,7 @@ import {
   ActivityIcon,
   HandCoinsIcon,
   PlusIcon,
+  UserIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,6 +16,7 @@ const tabs = [
   { href: "/", icon: HomeIcon, label: "Home" },
   { href: "/activity", icon: ActivityIcon, label: "Activity" },
   { href: "/settle", icon: HandCoinsIcon, label: "Settle Up" },
+  { href: "/profile", icon: UserIcon, label: "Profile" },
 ];
 
 export function BottomNav() {
@@ -33,7 +35,7 @@ export function BottomNav() {
           />
         ))}
 
-        <Link href="/expenses" className="relative -mt-5">
+        <Link href="/expenses" aria-label="Add expense" className="relative -mt-5">
           <motion.div
             whileTap={{ scale: 0.9 }}
             className="flex items-center justify-center size-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25"
@@ -70,7 +72,7 @@ function NavTab({
   return (
     <Link
       href={href}
-      className="relative flex flex-col items-center gap-1 px-4 py-2"
+      className="relative flex flex-col items-center gap-1 px-2 py-2"
     >
       <Icon
         className={cn(

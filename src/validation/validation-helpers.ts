@@ -1,10 +1,10 @@
 export const REGEX_PATTERNS = {
   Email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-  Password:
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
+  Password: /^(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\d)(?=.*[^\p{L}\d\s]).{8,128}$/u,
   CharacterWithoutSpaces: /^[^\s]+$/,
   CharacterWithSpaces: /^[^\s]+$/,
-  Names: /^[^\s][a-zA-ZÀ-ÿ\u0100-\u017F\s'-]{2,50}$/,
+  // Letters from any language, with spaces, apostrophes, hyphens and dots
+  Names: /^\p{L}[\p{L}\p{M}\s.'’-]{1,49}$/u,
 };
 
 type zodIss = {

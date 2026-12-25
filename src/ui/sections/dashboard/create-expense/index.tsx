@@ -1,7 +1,5 @@
 "use client";
 "use memo";
-import { useActiveGroupMembers } from "@/hooks/api/use-active-group-members";
-import { useCurrentUser } from "@/hooks/api/use-current-user";
 import { Form } from "@/ui/base/form";
 import {
   expenseSchema,
@@ -13,44 +11,36 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ExpenseInfoSection } from "./expense-info-section";
-import { ExpenseNavbar } from "./expense-navbar";
 import { PaidBySection } from "./paid-by-section";
 import { SplitBetweenSection } from "./split-between-section";
 import { SplitMethodSection } from "./split-method-section";
 import { SplitPreview } from "./split-preview";
 import { SubmitButton } from "./submit-button";
-import { useMutation } from "@tanstack/react-query";
-import { createExpense } from "@/services/expenses/expense-actions";
+import type { ExpenseFormData } from "@/types/expenses";
+import { useCurrency } from "@/hooks/use-currency";
+import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
+import { createExpense, updateExpense } from "@/services/expenses/expense-actions";
 import { Logger } from "@/lib/logger";
 import { distributeEvenly } from "@/utils/expense/split-calculator";
-import { getErrorMessage } from "@/utils/errors";
 import { useRouter } from "next/navigation";
 
-const logger = new Logger("CreateExpensePage");
+const logger = new Logger("ExpenseForm");
 
-export function CreateExpense() {
+export function ExpenseForm({ data }: { data: ExpenseFormData }) {
+  const { groupId, currentMemberId, members, expense } = data;
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
-
-  const {
-    members,
-    isLoading: isMembersLoading,
-    activeGroup,
-  } = useActiveGroupMembers();
-
-  const { currentUser } = useCurrentUser();
-
-  const currentUserMember = members.find((m) => m.userId === currentUser?.id);
+  const { decimals } = useCurrency();
 
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseSchema),
     mode: "onChange",
-    defaultValues: {
+    defaultValues: expense?.values ?? {
       title: "",
       amount: 0,
       date: "",
       note: "",
-      paidById: currentUserMember?.id ?? "",
+      paidById: currentMemberId,
       participantIds: members.map((m) => m.id),
       splitMethod: "equal",
       customSplits: {},
@@ -59,16 +49,9 @@ export function CreateExpense() {
 
   useEffect(() => {
     if (!form.getValues("date")) {
-      form.setValue(
-        "date",
-        new Date().toISOString().split("T")[0],
-      );
+      form.setValue("date", new Date().toISOString().split("T")[0]);
     }
   }, [form]);
-
-  const createExpenseMutation = useMutation({
-    mutationFn: createExpense,
-  });
 
   const splitMethod = form.watch("splitMethod");
   const participantIds = form.watch("participantIds");
@@ -92,71 +75,33 @@ export function CreateExpense() {
 
     form.setValue(
       "customSplits",
-      distributeEvenly(splitMethod === "exact" ? amount : 100, participants),
+      distributeEvenly(splitMethod === "exact" ? amount : 100, participants, splitMethod === "exact" ? decimals : 2),
       { shouldValidate: true },
     );
-  }, [splitMethod, participantIds, amount, form]);
+  }, [splitMethod, participantIds, amount, decimals, form]);
 
-  useEffect(() => {
-    if (currentUserMember?.id) {
-      form.setValue("paidById", currentUserMember.id);
-    }
-  }, [currentUserMember]);
-
-  useEffect(() => {
-    form.setValue(
-      "participantIds",
-      members.map((m) => m.id),
-    );
-  }, [members]);
-
-  const handleSubmit = async (data: ExpenseFormValues) => {
+  const handleSubmit = async (values: ExpenseFormValues) => {
     try {
-      if (!activeGroup) {
-        toast.error("No active group found. Please select a group.");
+      const { error } = expense
+        ? await updateExpense(groupId, expense.id, values)
+        : await createExpense(groupId, values);
+      if (error) {
+        toast.error(error);
         return;
       }
 
-      const result = await createExpenseMutation.mutateAsync({
-        amount: data.amount,
-        title: data.title,
-        date: data.date,
-        note: data.note,
-        splitMethod: data.splitMethod,
-        paidById: data.paidById,
-        participantIds: data.participantIds,
-        customSplits: data.customSplits,
-        groupId: activeGroup.id,
-      });
-
-      if (result.error) {
-        const errorMessage = getErrorMessage(result.error);
-        logger.error("Failed to add expense", result.error as Error, { data });
-        toast.error(errorMessage ?? "Failed to add expense. Please try again.");
-        return;
-      }
       setIsSuccess(true);
-      toast.success("Expense added successfully!");
-      setTimeout(() => {
-        setIsSuccess(false);
-        form.reset({
-          participantIds: members.map((m) => m.id),
-          paidById: currentUserMember?.id,
-          splitMethod: "equal",
-          customSplits: {},
-          amount: 0,
-          note: "",
-        });
-        router.push("/activity");
-      }, 1500);
+      toast.success(expense ? "Expense updated" : "Expense added successfully!");
+      setTimeout(
+        () =>
+          expense
+            ? router.replace(`/expenses/${expense.id}`)
+            : router.push("/activity"),
+        1000,
+      );
     } catch (error) {
-      const errorMessage = getErrorMessage(error);
-      logger.error("Failed to add expense", error as Error, {
-        ...data,
-        groupId: activeGroup?.id,
-        errorMessage,
-      });
-      toast.error(errorMessage ?? "Failed to add expense. Please try again.");
+      logger.error("Failed to save expense", error as Error);
+      toast.error("Something went wrong. Please try again.");
     }
   };
 
@@ -167,26 +112,25 @@ export function CreateExpense() {
       transition={{ duration: 0.2 }}
       className="max-w-2xl mx-auto"
     >
-      <ExpenseNavbar />
+      <PageNavbar title={expense ? "Edit Expense" : "Add Expense"} />
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
           <ExpenseInfoSection />
           <PaidBySection
             members={members}
-            isMembersLoading={isMembersLoading}
           />
           <SplitBetweenSection
             members={members}
-            isMembersLoading={isMembersLoading}
           />
           <SplitMethodSection members={members} />
           <SplitPreview
             members={members}
-            currentUserId={currentUserMember?.id ?? ""}
+            currentUserId={currentMemberId}
           />
           <SubmitButton
-            isLoading={createExpenseMutation.isPending}
+            isLoading={form.formState.isSubmitting}
+            isEditing={!!expense}
             isSuccess={isSuccess}
           />
         </form>

@@ -1,7 +1,8 @@
 "use client";
 "use memo";
+import { isAmountInput } from "@/utils/money";
 import { useCurrency } from "@/hooks/use-currency";
-import type { GroupMember } from "@/types/groups";
+import type { ExpenseMember } from "@/types/expenses";
 import { Input } from "@/ui/base/input";
 import { UserAvatar } from "@/ui/shared/avatar";
 import { Tab } from "@/ui/shared/tab";
@@ -22,12 +23,12 @@ const SPLIT_METHOD_OPTIONS: { value: SplitMethod; label: string }[] = [
 ];
 
 interface SplitMethodSectionProps {
-  members: GroupMember[];
+  members: ExpenseMember[];
 }
 
 export function SplitMethodSection({ members }: SplitMethodSectionProps) {
   const { watch, setValue, formState } = useFormContext<ExpenseFormValues>();
-  const { symbol, format } = useCurrency();
+  const { symbol, format, decimals } = useCurrency();
   const splitMethod = watch("splitMethod");
   const participantIds = watch("participantIds");
   const amount = watch("amount");
@@ -49,6 +50,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
         distributeEvenly(
           method === "exact" ? amount : 100,
           participants.map((m) => m.id),
+          method === "exact" ? decimals : 2,
         ),
         { shouldValidate: true },
       );
@@ -100,6 +102,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
               customSplits={customSplits}
               onUpdate={updateCustomSplit}
               suffix={symbol}
+              decimals={decimals}
               totalLabel={format(splitTotal)}
               total={splitTotal}
               target={amount}
@@ -114,6 +117,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
               customSplits={customSplits}
               onUpdate={updateCustomSplit}
               suffix="%"
+              decimals={2}
               totalLabel={`${parseFloat(splitTotal.toFixed(2))}%`}
               total={splitTotal}
               target={100}
@@ -130,7 +134,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
 }
 
 function EqualPreview({ amount, count }: { amount: number; count: number }) {
-  const { format } = useCurrency();
+  const { format, decimals } = useCurrency();
   if (count === 0) {
     return (
       <p className="text-sm text-muted-foreground text-center py-4">
@@ -143,7 +147,7 @@ function EqualPreview({ amount, count }: { amount: number; count: number }) {
 
   return (
     <div className="text-center py-4">
-      <p className="text-2xl font-bold">{format(share)}</p>
+      <p className="text-2xl font-bold">{format(Number(share.toFixed(decimals)))}</p>
       <p className="text-sm text-muted-foreground mt-1">
         per person &middot; {count} {count === 1 ? "person" : "people"}
       </p>
@@ -152,10 +156,11 @@ function EqualPreview({ amount, count }: { amount: number; count: number }) {
 }
 
 interface CustomInputsProps {
-  participants: GroupMember[];
+  participants: ExpenseMember[];
   customSplits: Record<string, number>;
   onUpdate: (id: string, value: number) => void;
   suffix: string;
+  decimals: number;
   totalLabel: string;
   total: number;
   target: number;
@@ -168,6 +173,7 @@ function CustomInputs(props: CustomInputsProps) {
     customSplits,
     onUpdate,
     suffix,
+    decimals,
     totalLabel,
     total,
     target,
@@ -227,6 +233,7 @@ function CustomInputs(props: CustomInputsProps) {
               label={member.name}
               value={customSplits[member.id] ?? 0}
               suffix={suffix}
+              decimals={decimals}
               onChange={(value) => onUpdate(member.id, value)}
             />
           </div>
@@ -245,11 +252,13 @@ function SplitInput({
   label,
   value,
   suffix,
+  decimals,
   onChange,
 }: {
   label: string;
   value: number;
   suffix: string;
+  decimals: number;
   onChange: (value: number) => void;
 }) {
   const [text, setText] = useState(String(value));
@@ -265,7 +274,7 @@ function SplitInput({
         value={shown}
         onChange={(e) => {
           const raw = e.target.value;
-          if (/^\d*\.?\d{0,2}$/.test(raw)) {
+          if (isAmountInput(raw, decimals)) {
             setText(raw);
             onChange(parseFloat(raw) || 0);
           }
