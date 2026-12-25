@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Dialog } from "radix-ui";
@@ -38,6 +39,7 @@ export function SettleModal({
   onConfirm,
 }: SettleModalProps) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const { symbol, format } = useCurrency();
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [isPartial, setIsPartial] = useState(false);
@@ -121,7 +123,7 @@ export function SettleModal({
               <div className="flex flex-col items-center gap-1">
                 <ArrowRightIcon className="size-5 text-muted-foreground" />
                 <span className="text-lg font-bold text-primary">
-                  ${suggestion.amount.toFixed(2)}
+                  {format(suggestion.amount)}
                 </span>
               </div>
               <div className="flex flex-col items-center gap-1.5">
@@ -149,7 +151,7 @@ export function SettleModal({
                     : "bg-card border-border/50 text-muted-foreground hover:bg-accent",
                 )}
               >
-                Full (${suggestion.amount.toFixed(2)})
+                Full ({format(suggestion.amount)})
               </button>
               <button
                 type="button"
@@ -177,7 +179,7 @@ export function SettleModal({
                   <div className="space-y-2">
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">
-                        $
+                        {symbol}
                       </span>
                       <Input
                         type="text"
@@ -190,11 +192,11 @@ export function SettleModal({
                           }
                         }}
                         placeholder="0.00"
-                        className="h-11 rounded-xl pl-7"
+                        className="h-11 rounded-xl pl-14"
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Max: ${suggestion.amount.toFixed(2)}
+                      Max: {format(suggestion.amount)}
                     </p>
                   </div>
                 </motion.div>
@@ -219,7 +221,7 @@ export function SettleModal({
                   Settling...
                 </>
               ) : (
-                `Settle $${settlementAmount.toFixed(2)}`
+                `Settle ${format(settlementAmount)}`
               )}
             </Button>
           </motion.div>

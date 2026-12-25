@@ -2,9 +2,8 @@
 
 import {
   HomeIcon,
-  UsersIcon,
   ActivityIcon,
-  UserIcon,
+  HandCoinsIcon,
   PlusIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -14,9 +13,8 @@ import { cn } from "@/ui/utils";
 
 const tabs = [
   { href: "/", icon: HomeIcon, label: "Home" },
-  { href: "/groups", icon: UsersIcon, label: "Groups" },
   { href: "/activity", icon: ActivityIcon, label: "Activity" },
-  { href: "/profile", icon: UserIcon, label: "Profile" },
+  { href: "/settle", icon: HandCoinsIcon, label: "Settle Up" },
 ];
 
 export function BottomNav() {

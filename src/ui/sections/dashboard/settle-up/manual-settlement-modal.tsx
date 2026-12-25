@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { useForm, useFormContext } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -250,6 +251,7 @@ function MemberSelector({
 
 function AmountField() {
   const { control } = useFormContext<ManualSettlementFormValues>();
+  const { symbol } = useCurrency();
   const [display, setDisplay] = useState("");
 
   return (
@@ -261,7 +263,7 @@ function AmountField() {
           <FormLabel>Amount</FormLabel>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">
-              $
+              {symbol}
             </span>
             <Input
               type="text"
@@ -279,7 +281,7 @@ function AmountField() {
                 if (field.value > 0) setDisplay(field.value.toFixed(2));
               }}
               placeholder="0.00"
-              className="h-11 rounded-xl pl-7"
+              className="h-11 rounded-xl pl-14"
             />
           </div>
           <FormMessage />

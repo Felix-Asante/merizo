@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { Button } from "@/ui/base/button";
-import Link from "next/link";
 import type { LoginSchemaInput } from "@/validation/auth-validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema } from "@/validation/auth-validation";
@@ -18,7 +17,7 @@ import { Spinner } from "@/ui/base/spinner";
 
 const logger = new Logger("LoginForm");
 
-export function LoginForm() {
+export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -36,7 +35,7 @@ export function LoginForm() {
 
     try {
       await authService.login(data);
-      router.push("/");
+      router.push(redirectTo);
     } catch (err) {
       if (err instanceof Error) {
         toast.error(err.message);
@@ -52,7 +51,12 @@ export function LoginForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
+      <form
+        method="post"
+        noValidate
+        onSubmit={form.handleSubmit(handleSubmit)}
+        className="space-y-5"
+      >
         <FormInput
           name="email"
           label="Email"
@@ -95,14 +99,6 @@ export function LoginForm() {
             {isLoading ? <Spinner /> : <></>}
             {isLoading ? "Logging in..." : "Log in"}
           </Button>
-          <div className="flex justify-center mt-2">
-            <Link
-              href="/forgot-password"
-              className="text-xs font-medium text-foreground hover:text-primary transition-colors"
-            >
-              Forgot password?
-            </Link>
-          </div>
         </div>
       </form>
     </Form>

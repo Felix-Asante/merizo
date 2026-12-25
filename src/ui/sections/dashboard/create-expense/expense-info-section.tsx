@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { motion } from "framer-motion";
@@ -34,6 +35,7 @@ export function ExpenseInfoSection() {
 
 function AmountInput() {
   const { control } = useFormContext<ExpenseFormValues>();
+  const { symbol } = useCurrency();
   const [display, setDisplay] = useState("");
 
   return (
@@ -44,7 +46,7 @@ function AmountInput() {
         <FormItem>
           <div className="flex items-center justify-center gap-1 py-6">
             <span className="text-4xl font-bold text-muted-foreground/40">
-              $
+              {symbol}
             </span>
             <input
               type="text"

@@ -1,3 +1,4 @@
+import { useCurrency } from "@/hooks/use-currency";
 import { cn } from "@/ui/utils";
 import { UserAvatar } from "@/ui/shared/avatar";
 
@@ -34,6 +35,7 @@ export function ActivityItem({
   createdAt,
   periodStatus,
 }: ActivityItemProps) {
+  const { format } = useCurrency();
   const isSettled = periodStatus === "finalized";
   const displayAmount = isCurrentUser
     ? amount - userSplitAmount
@@ -63,7 +65,7 @@ export function ActivityItem({
                 : "text-red-400",
           )}
         >
-          {displayAmount >= 0 ? "+" : "-"}${Math.abs(displayAmount).toFixed(2)}
+          {displayAmount >= 0 ? "+" : "-"}{format(Math.abs(displayAmount))}
         </p>
         <span
           className={cn(

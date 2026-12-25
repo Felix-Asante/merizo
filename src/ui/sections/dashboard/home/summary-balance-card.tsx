@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrency } from "@/hooks/use-currency";
 import { motion } from "framer-motion";
 import { ArrowDownLeftIcon, ArrowUpRightIcon, WalletIcon } from "lucide-react";
 import { cn } from "@/ui/utils";
@@ -16,6 +17,7 @@ export function SummaryBalanceCard({
   youOwe,
   youAreOwed,
 }: SummaryBalanceCardProps) {
+  const { format } = useCurrency();
   const isPositive = totalBalance >= 0;
 
   return (
@@ -44,7 +46,7 @@ export function SummaryBalanceCard({
             isPositive ? "text-emerald-400" : "text-red-400",
           )}
         >
-          <AnimatedNumber value={Math.abs(totalBalance)} />
+          <AnimatedNumber value={Math.abs(totalBalance)} format={format} />
         </p>
 
         <div className="grid grid-cols-2 gap-3">
@@ -55,7 +57,7 @@ export function SummaryBalanceCard({
             <div>
               <p className="text-xs text-muted-foreground">You owe</p>
               <p className="text-sm font-semibold text-red-400">
-                ${youOwe.toFixed(2)}
+                {format(youOwe)}
               </p>
             </div>
           </div>
@@ -66,7 +68,7 @@ export function SummaryBalanceCard({
             <div>
               <p className="text-xs text-muted-foreground">You are owed</p>
               <p className="text-sm font-semibold text-emerald-400">
-                ${youAreOwed.toFixed(2)}
+                {format(youAreOwed)}
               </p>
             </div>
           </div>

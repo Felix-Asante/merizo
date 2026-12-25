@@ -18,7 +18,7 @@ import { InviteMembersModal } from "@/ui/shared/invite-members-modal";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircleIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ActivityFeed } from "./activity-feed";
 import { DashboardShimmer } from "./dashboard-shimmer";
@@ -47,10 +47,12 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
   );
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [prevInitialData, setPrevInitialData] = useState(initialData);
+  if (initialData !== prevInitialData) {
+    setPrevInitialData(initialData);
     setDashboardData(initialData);
     setError(null);
-  }, [initialData]);
+  }
 
   const fetchDashboardData = async (groupId: string) => {
     setError(null);
@@ -113,7 +115,7 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
     return (
       <>
         <NoGroupView
-          onCreateGroup={() => router.push("/create-group")}
+          onCreateGroup={() => router.push("/groups/create")}
           onJoinGroup={() => setJoinModalOpen(true)}
         />
         <JoinGroupModal
@@ -145,9 +147,9 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
         </div>
         <GroupSwitcher
           groups={groups}
-          activeGroupId={activeGroup?.id!}
+          activeGroupId={activeGroup?.id ?? null}
           onGroupChange={handleGroupChange}
-          onCreateGroup={() => router.push("/create-group")}
+          onCreateGroup={() => router.push("/groups/create")}
           onJoinGroup={() => setJoinModalOpen(true)}
         />
       </div>
@@ -201,7 +203,7 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
               youAreOwed={dashboardData.balance.youAreOwed}
             />
             <QuickActions
-              activeGroupId={activeGroup?.id!}
+              activeGroupId={activeGroup?.id ?? null}
               onInvite={() => setInviteModalOpen(true)}
             />
             <ActivityFeed activities={dashboardData.activities} />

@@ -7,8 +7,6 @@ import {
   monthlyPeriods,
   expense,
   expenseSplit,
-  settlements,
-  settlementItems,
 } from "./schemas";
 import db from "@/lib/db/pg";
 
@@ -71,7 +69,19 @@ export class GroupRepo {
   }
 
   async getOrCreateMonthlyPeriod(groupId: string, year: number, month: number) {
-    const monthlyPeriod = await this.db
+    // The unique index makes this safe when two requests race
+    await this.db
+      .insert(monthlyPeriods)
+      .values({
+        id: crypto.randomUUID(),
+        organizationId: groupId,
+        year,
+        month,
+        status: "open",
+      })
+      .onConflictDoNothing();
+
+    const [period] = await this.db
       .select()
       .from(monthlyPeriods)
       .where(
@@ -81,21 +91,7 @@ export class GroupRepo {
           eq(monthlyPeriods.month, month),
         ),
       );
-
-    if (monthlyPeriod.length === 0) {
-      const newMonthlyPeriod = await this.db
-        .insert(monthlyPeriods)
-        .values({
-          id: crypto.randomUUID(),
-          organizationId: groupId,
-          year: year,
-          month: month,
-          status: "open",
-        })
-        .returning();
-      return newMonthlyPeriod[0];
-    }
-    return monthlyPeriod[0];
+    return period;
   }
 
   async getById(groupId: string) {
@@ -104,14 +100,6 @@ export class GroupRepo {
       .from(group)
       .where(eq(group.id, groupId));
     return groupData[0];
-  }
-
-  async isMember(groupId: string, userId: string) {
-    const memberData = await this.db
-      .select()
-      .from(member)
-      .where(and(eq(member.organizationId, groupId), eq(member.id, userId)));
-    return memberData.length > 0;
   }
 
   async getRecentActivity(groupId: string, limit = 10) {
@@ -219,78 +207,6 @@ export class GroupRepo {
           )})`,
         ),
       );
-  }
-
-  async getUserBalance(groupId: string, currentMemberId: string) {
-    const [owedToUser] = await this.db
-      .select({
-        total: sql<string>`COALESCE(SUM(${expenseSplit.amount}), 0)`,
-      })
-      .from(expenseSplit)
-      .innerJoin(expense, eq(expense.id, expenseSplit.expenseId))
-      .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, expense.periodId))
-      .where(
-        and(
-          eq(expense.organizationId, groupId),
-          eq(expense.paidByUserId, currentMemberId),
-          sql`${expenseSplit.memberId} != ${currentMemberId}`,
-          eq(monthlyPeriods.status, "open"),
-        ),
-      );
-
-    const [userOwes] = await this.db
-      .select({
-        total: sql<string>`COALESCE(SUM(${expenseSplit.amount}), 0)`,
-      })
-      .from(expenseSplit)
-      .innerJoin(expense, eq(expense.id, expenseSplit.expenseId))
-      .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, expense.periodId))
-      .where(
-        and(
-          eq(expense.organizationId, groupId),
-          eq(expenseSplit.memberId, currentMemberId),
-          sql`${expense.paidByUserId} != ${currentMemberId}`,
-          eq(monthlyPeriods.status, "open"),
-        ),
-      );
-
-    const [settledByUser] = await this.db
-      .select({
-        total: sql<string>`COALESCE(SUM(${settlementItems.amount}), 0)`,
-      })
-      .from(settlementItems)
-      .innerJoin(settlements, eq(settlements.id, settlementItems.settlementId))
-      .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, settlements.periodId))
-      .where(
-        and(
-          eq(monthlyPeriods.organizationId, groupId),
-          eq(settlementItems.fromMemberId, currentMemberId),
-          eq(monthlyPeriods.status, "open"),
-        ),
-      );
-
-    const [settledToUser] = await this.db
-      .select({
-        total: sql<string>`COALESCE(SUM(${settlementItems.amount}), 0)`,
-      })
-      .from(settlementItems)
-      .innerJoin(settlements, eq(settlements.id, settlementItems.settlementId))
-      .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, settlements.periodId))
-      .where(
-        and(
-          eq(monthlyPeriods.organizationId, groupId),
-          eq(settlementItems.toMemberId, currentMemberId),
-          eq(monthlyPeriods.status, "open"),
-        ),
-      );
-
-    const youAreOwed = Number(owedToUser.total) - Number(settledToUser.total);
-    const youOwe = Number(userOwes.total) - Number(settledByUser.total);
-
-    return {
-      youAreOwed: Math.max(0, youAreOwed),
-      youOwe: Math.max(0, youOwe),
-    };
   }
 }
 

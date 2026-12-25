@@ -30,7 +30,7 @@
 
 ## Prerequisites
 
-- **Node.js** 18+ (or [Bun](https://bun.sh/) — project uses `bun.lock`)
+- **Node.js** 20.9+ (or [Bun](https://bun.sh/) — project uses `bun.lock`)
 - **PostgreSQL** 14+
 
 ---
@@ -47,24 +47,26 @@ bun install
 
 ### 2. Environment variables
 
-Create a `.env` file in the project root:
+Copy the example file and fill in the values:
 
-```env
-# Required: PostgreSQL connection string
-DATABASE_URL=postgresql://user:password@localhost:5432/merizo
-
-# Required: Base URL for Better Auth (use your app URL in production)
-NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3000
+```bash
+cp .env.example .env
 ```
 
-For local development, `NEXT_PUBLIC_BETTER_AUTH_URL` should match the URL you use to run the app (e.g. `http://localhost:3000`).
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `BETTER_AUTH_SECRET` | Signs sessions. Generate one with `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | The URL the app runs on, e.g. `http://localhost:3000` |
+
+The server won't start if one of these is missing.
 
 ### 3. Database
 
 Apply the schema and (optionally) open Drizzle Studio:
 
 ```bash
-bun run db:push
+bun run db:migrate
 bun run db:studio   # optional: browse data at https://local.drizzle.studio
 ```
 
@@ -86,6 +88,7 @@ Open [http://localhost:3000](http://localhost:3000). Sign up, create a group, an
 | `bun run build`| Production build |
 | `bun run start`| Start production server |
 | `bun run lint` | Run ESLint |
+| `bun run test` | Run unit tests |
 | `bun run db:push`    | Push schema to DB (no migration files) |
 | `bun run db:generate`| Generate migrations from schema |
 | `bun run db:migrate` | Run migrations |
@@ -129,7 +132,7 @@ src/
 
 - **Database** — Use a managed PostgreSQL instance (e.g. Vercel Postgres, Neon, Supabase, RDS).
 - **App** — Build with `bun run build` and run `bun run start`, or deploy to [Vercel](https://vercel.com/) (recommended for Next.js).
-- **Env** — Set `DATABASE_URL` and `NEXT_PUBLIC_BETTER_AUTH_URL` to your production URL.
+- **Env** — Set `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (your production URL).
 
 ---
 

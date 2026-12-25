@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { PeriodBalance } from "@/types/settlement";
+import {
+  computeUserBalance,
+  generateSuggestions,
+  getPeriodSettlementStatus,
+  getSettlementProgress,
+} from "./settlement-engine";
+
+const balance = (
+  memberId: string,
+  expenses: number,
+  settled = 0,
+  periodId = "p",
+): PeriodBalance => ({ periodId, memberId, expenses, settled });
+
+function settle(balances: PeriodBalance[], from: string, to: string, amount: number) {
+  return balances.map((b) => {
+    if (b.memberId === from) return { ...b, settled: b.settled + amount };
+    if (b.memberId === to) return { ...b, settled: b.settled - amount };
+    return b;
+  });
+}
+
+test("a chained debt is cleared by its suggested payment", () => {
+  // A owes B 10 and B owes C 10
+  const balances = [balance("A", -10), balance("B", 0), balance("C", 10)];
+  assert.deepEqual(generateSuggestions(balances), [
+    { from: "A", to: "C", amount: 10 },
+  ]);
+  assert.deepEqual(generateSuggestions(settle(balances, "A", "C", 10)), []);
+});
+
+test("following every suggestion always reaches zero", () => {
+  let balances = [
+    balance("A", -33.33),
+    balance("B", -0.01),
+    balance("C", 20.1),
+    balance("D", 33.34),
+    balance("E", -20.1),
+  ];
+  for (const s of generateSuggestions(balances)) {
+    balances = settle(balances, s.from, s.to, s.amount);
+  }
+  assert.deepEqual(generateSuggestions(balances), []);
+  assert.equal(getPeriodSettlementStatus(balances, "p"), "settled");
+  assert.equal(getSettlementProgress(balances, "p"), 100);
+});
+
+test("a partial payment leaves the rest", () => {
+  const balances = settle([balance("A", -10), balance("B", 10)], "A", "B", 4);
+  assert.deepEqual(generateSuggestions(balances), [
+    { from: "A", to: "B", amount: 6 },
+  ]);
+  assert.equal(getPeriodSettlementStatus(balances, "p"), "partially_settled");
+  assert.equal(getSettlementProgress(balances, "p"), 40);
+});
+
+test("an overpayment is owed back", () => {
+  const balances = settle([balance("A", -10), balance("B", 10)], "A", "B", 15);
+  assert.deepEqual(generateSuggestions(balances), [
+    { from: "B", to: "A", amount: 5 },
+  ]);
+});
+
+test("months are not offset against each other", () => {
+  const balances = [balance("A", -10, 0, "jan"), balance("A", 25, 0, "feb")];
+  assert.deepEqual(computeUserBalance(balances, "A"), {
+    youOwe: 10,
+    youAreOwed: 25,
+    net: 15,
+  });
+});

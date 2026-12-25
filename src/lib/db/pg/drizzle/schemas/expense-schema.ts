@@ -5,16 +5,18 @@ import {
   timestamp,
   integer,
   pgEnum,
+  date,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { group, member } from "./group-schema";
 import { relations } from "drizzle-orm";
 
-const monthlyPeriodStatus = pgEnum("monthly_period_status", [
+export const monthlyPeriodStatus = pgEnum("monthly_period_status", [
   "open",
   "finalized",
 ]);
 
-const splitType = pgEnum("split_type", [
+export const splitType = pgEnum("split_type", [
   "percentage",
   "equal",
   "exact",
@@ -30,7 +32,8 @@ export const expense = pgTable("expense", {
     .references(() => group.id, { onDelete: "cascade" }),
   paidByUserId: text("paid_by_user_id")
     .notNull()
-    .references(() => member.id, { onDelete: "cascade" }),
+    // No cascade: removing a member must not erase shared history
+    .references(() => member.id),
   amount: numeric("amount").notNull(),
   splitType: splitType("split_type").default("equal").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -47,31 +50,41 @@ export const expenseSplit = pgTable("expense_split", {
     .references(() => expense.id, { onDelete: "cascade" }),
   memberId: text("member_id")
     .notNull()
-    .references(() => member.id, { onDelete: "cascade" }),
+    .references(() => member.id),
   amount: numeric("amount").notNull(),
   percentage: numeric("percentage"),
 });
 
-export const monthlyPeriods = pgTable("monthly_periods", {
-  id: text("id").primaryKey(),
-  organizationId: text("organization_id")
-    .notNull()
-    .references(() => group.id, { onDelete: "cascade" }),
-  year: integer("year").notNull(),
-  month: integer("month").notNull(),
-  status: monthlyPeriodStatus("status").default("open").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  finalizedAt: timestamp("finalized_at"),
-  finalizedByUserId: text("finalized_by_user_id").references(() => member.id, {
-    onDelete: "cascade",
-  }),
-});
+export const monthlyPeriods = pgTable(
+  "monthly_periods",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => group.id, { onDelete: "cascade" }),
+    year: integer("year").notNull(),
+    month: integer("month").notNull(),
+    status: monthlyPeriodStatus("status").default("open").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    finalizedAt: timestamp("finalized_at"),
+    finalizedByUserId: text("finalized_by_user_id").references(() => member.id),
+  },
+  (table) => [
+    uniqueIndex("monthly_periods_org_year_month_uidx").on(
+      table.organizationId,
+      table.year,
+      table.month,
+    ),
+  ],
+);
 
 export const settlements = pgTable("settlements", {
   id: text("id").primaryKey(),
   periodId: text("period_id")
     .notNull()
     .references(() => monthlyPeriods.id, { onDelete: "cascade" }),
+  note: text("note"),
+  settledOn: date("settled_on"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -82,10 +95,10 @@ export const settlementItems = pgTable("settlement_items", {
     .references(() => settlements.id, { onDelete: "cascade" }),
   fromMemberId: text("from_member_id")
     .notNull()
-    .references(() => member.id, { onDelete: "cascade" }),
+    .references(() => member.id),
   toMemberId: text("to_member_id")
     .notNull()
-    .references(() => member.id, { onDelete: "cascade" }),
+    .references(() => member.id),
   amount: numeric("amount").notNull(),
 });
 

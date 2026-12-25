@@ -11,13 +11,13 @@ export type SettlementPeriod = {
   status: "open" | "finalized";
 };
 
-export type PeriodDebt = {
-  id: string;
-  fromMemberId: string;
-  toMemberId: string;
+export type PeriodBalance = {
   periodId: string;
-  totalAmount: number;
-  settledAmount: number;
+  memberId: string;
+  /** Paid minus share owed. Negative means the member owes the group. */
+  expenses: number;
+  /** Settlements sent minus settlements received. */
+  settled: number;
 };
 
 export type SettlementRecord = {
@@ -28,6 +28,9 @@ export type SettlementRecord = {
   periodId: string;
   periodYear: number;
   periodMonth: number;
+  note: string | null;
+  /** YYYY-MM-DD, null for settlements recorded before dates were stored. */
+  settledOn: string | null;
   createdAt: string;
 };
 
@@ -35,8 +38,6 @@ export type SettlementPageData = {
   currentUserMemberId: string;
   members: SettleMember[];
   periods: SettlementPeriod[];
-  debts: PeriodDebt[];
+  balances: PeriodBalance[];
   settlements: SettlementRecord[];
 };
-
-export type SettlementContext = "open" | (string & {});

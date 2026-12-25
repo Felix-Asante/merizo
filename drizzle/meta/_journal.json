@@ -50,6 +50,13 @@
       "when": 1771844731394,
       "tag": "0006_lean_makkari",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798214668990,
+      "tag": "0007_settlement_details_and_constraints",
+      "breakpoints": true
     }
   ]
 }

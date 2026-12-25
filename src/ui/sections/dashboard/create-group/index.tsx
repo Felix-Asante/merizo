@@ -13,7 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { GroupDetailsSection } from "./group-details-section";
@@ -27,11 +27,13 @@ const logger = new Logger("CreateGroupPage");
 export function CreateGroup() {
   const router = useRouter();
   const [isSuccess, setIsSuccess] = useState(false);
-  const [groupCode, setGroupCode] = useState("");
-
-  useEffect(() => {
-    setGroupCode(generateGroupCode());
-  }, []);
+  const [code] = useState(generateGroupCode);
+  // The code is random, so only show it once the browser has taken over
+  const isHydrated = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   const form = useForm<CreateGroupFormValues>({
     resolver: zodResolver(createGroupSchema),
@@ -40,7 +42,6 @@ export function CreateGroup() {
       name: "",
       type: undefined,
       currency: "MAD",
-      memberEmails: [],
     },
   });
 
@@ -49,7 +50,6 @@ export function CreateGroup() {
   });
 
   const handleSubmit = async (data: CreateGroupFormValues) => {
-    const code = groupCode || generateGroupCode();
     const slug =
       `${slugify(data.name)}-${generateRandomString(4)}`.toLowerCase();
     const payload = {
@@ -95,7 +95,7 @@ export function CreateGroup() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
           <GroupDetailsSection />
-          <InviteMembersSection groupCode={groupCode} />
+          <InviteMembersSection groupCode={isHydrated ? code : ""} />
           <CreateGroupSubmitButton
             isLoading={createGroupMutation.isPending}
             isSuccess={isSuccess}

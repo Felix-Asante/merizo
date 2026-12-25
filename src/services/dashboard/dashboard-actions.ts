@@ -1,10 +1,13 @@
 "use server";
 
 import { withAuthenticatedUser } from "@/lib/auth/server";
+import { expenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
 import { groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { Logger } from "@/lib/logger";
+import { computeUserBalance } from "@/lib/settlement-engine";
 import type { DashboardData } from "@/types";
 import type { ActivityItem } from "@/types/expenses";
+import { unstable_rethrow } from "next/navigation";
 
 const logger = new Logger("DashboardActions");
 
@@ -18,8 +21,8 @@ export async function getDashboardData(
         throw new Error("You are not a member of this group");
       }
 
-      const [balance, recentActivity] = await Promise.all([
-        groupRepo.getUserBalance(groupId, activeMember.id),
+      const [balances, recentActivity] = await Promise.all([
+        expenseRepo.getMemberBalances(groupId),
         groupRepo.getRecentActivity(groupId, 5),
       ]);
 
@@ -46,7 +49,7 @@ export async function getDashboardData(
       }));
 
       return {
-        balance,
+        balance: computeUserBalance(balances, activeMember.id),
         activities,
         currentMemberId: activeMember.id,
         userName: user.name,
@@ -55,6 +58,7 @@ export async function getDashboardData(
 
     return { error: null, data };
   } catch (error) {
+    unstable_rethrow(error);
     logger.error("Failed to get dashboard data", error as Error);
     return { error: "Failed to load dashboard data", data: null };
   }

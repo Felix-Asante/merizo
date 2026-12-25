@@ -1,48 +1,45 @@
 "use client";
 
+import { useCurrency } from "@/hooks/use-currency";
 import { motion } from "framer-motion";
 import { TrendingDownIcon, TrendingUpIcon, ScaleIcon } from "lucide-react";
 import { cn } from "@/ui/utils";
 import type { UserBalance } from "@/lib/settlement-engine";
 import {
-  getContextLabel,
+  getPeriodLabel,
   getSettlementProgress,
   getPeriodSettlementStatus,
   type PeriodSettlementStatus,
 } from "@/lib/settlement-engine";
 import type {
-  SettlementContext,
   SettlementPeriod,
-  PeriodDebt,
+  PeriodBalance,
 } from "@/types/settlement";
 
 interface SettlementOverviewCardProps {
   balance: UserBalance;
-  context: SettlementContext;
+  periodId: string;
   periods: SettlementPeriod[];
-  debts: PeriodDebt[];
+  balances: PeriodBalance[];
 }
 
 export function SettlementOverviewCard({
   balance,
-  context,
+  periodId,
   periods,
-  debts,
+  balances,
 }: SettlementOverviewCardProps) {
+  const { format } = useCurrency();
   const isOwing = balance.net < 0;
   const isOwed = balance.net > 0;
   const isBalanced = Math.abs(balance.net) < 0.01;
 
-  const contextLabel = getContextLabel(context, periods);
-  const showProgress = context !== "open";
-  const progress = showProgress ? getSettlementProgress(debts, context) : 0;
-  const periodStatus = showProgress
-    ? getPeriodSettlementStatus(debts, context)
-    : null;
+  const progress = getSettlementProgress(balances, periodId);
+  const periodStatus = getPeriodSettlementStatus(balances, periodId);
 
   return (
     <motion.div
-      key={context}
+      key={periodId}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
@@ -68,7 +65,7 @@ export function SettlementOverviewCard({
             {isBalanced && <ScaleIcon className="size-5 text-blue-400" />}
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">{contextLabel}</p>
+            <p className="text-xs text-muted-foreground">{getPeriodLabel(periodId, periods)}</p>
             <p
               className={cn(
                 "text-2xl font-bold",
@@ -77,15 +74,15 @@ export function SettlementOverviewCard({
                 isBalanced && "text-blue-400",
               )}
             >
-              ${Math.abs(balance.net).toFixed(2)}
+              {format(Math.abs(balance.net))}
             </p>
           </div>
         </div>
 
-        {periodStatus && <StatusBadge status={periodStatus} />}
+        <StatusBadge status={periodStatus} />
       </div>
 
-      {showProgress && progress > 0 && progress < 100 && (
+      {progress > 0 && progress < 100 && (
         <div className="mb-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
             <span>Settlement progress</span>
@@ -106,13 +103,13 @@ export function SettlementOverviewCard({
         <div className="rounded-xl bg-background/50 p-3">
           <p className="text-xs text-muted-foreground mb-0.5">You owe</p>
           <p className="text-sm font-semibold text-red-400">
-            ${balance.youOwe.toFixed(2)}
+            {format(balance.youOwe)}
           </p>
         </div>
         <div className="rounded-xl bg-background/50 p-3">
           <p className="text-xs text-muted-foreground mb-0.5">Owed to you</p>
           <p className="text-sm font-semibold text-emerald-400">
-            ${balance.youAreOwed.toFixed(2)}
+            {format(balance.youAreOwed)}
           </p>
         </div>
       </div>

@@ -5,9 +5,11 @@ import { withAuthenticatedUser } from "@/lib/auth/server";
 import { groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { Logger } from "@/lib/logger";
 import type { CreateGroupBody } from "@/types/groups";
+import { createGroupSchema } from "@/validation/group-validation";
 import { getGroupMembersTag, getUserGroupsTag } from "@/utils/cache";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 
 const logger = new Logger("GroupServiceServer");
 
@@ -22,6 +24,8 @@ export async function getUserGroups() {
     );
     return { error: null, data: groups };
   } catch (error) {
+    // Lets the login redirect through
+    unstable_rethrow(error);
     logger.error("Failed to get user groups", error as Error);
     return { error: error, data: [] };
   }
@@ -33,6 +37,7 @@ export async function createGroup(body: CreateGroupBody) {
       const response = await auth.api.createOrganization({
         body: {
           ...body,
+          ...createGroupSchema.parse(body),
           keepCurrentActiveOrganization: false,
         },
         headers: await headers(),
@@ -114,8 +119,12 @@ export async function joinGroupWithCode(inviteCode: string) {
 
 export async function getGroupMembers(groupId: string) {
   try {
-    const members = await withAuthenticatedUser(async () => {
-      return await groupRepo.getGroupMembers(groupId);
+    const members = await withAuthenticatedUser(async (user) => {
+      const members = await groupRepo.getGroupMembers(groupId);
+      if (!members.some((m) => m.userId === user.id)) {
+        throw new Error("You are not a member of this group");
+      }
+      return members;
     });
     return { error: null, data: members };
   } catch (error) {

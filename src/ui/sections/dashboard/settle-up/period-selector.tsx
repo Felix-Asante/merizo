@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CalendarIcon, WalletIcon } from "lucide-react";
+import { CalendarIcon } from "lucide-react";
 import { cn } from "@/ui/utils";
 import {
   formatPeriodLabel,
@@ -10,26 +10,25 @@ import {
 } from "@/lib/settlement-engine";
 import type {
   SettlementPeriod,
-  PeriodDebt,
-  SettlementContext,
+  PeriodBalance,
 } from "@/types/settlement";
 
 interface PeriodSelectorProps {
   periods: SettlementPeriod[];
-  debts: PeriodDebt[];
-  selected: SettlementContext;
-  onSelect: (context: SettlementContext) => void;
+  balances: PeriodBalance[];
+  selected: string;
+  onSelect: (periodId: string) => void;
 }
 
 export function PeriodSelector({
   periods,
-  debts,
+  balances,
   selected,
   onSelect,
 }: PeriodSelectorProps) {
   const sortedPeriods = [...periods].sort((a, b) => {
     if (a.year !== b.year) return b.year - a.year;
-    return a.month - b.month;
+    return b.month - a.month;
   });
 
   return (
@@ -39,14 +38,8 @@ export function PeriodSelector({
       transition={{ duration: 0.2 }}
       className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      {/* <PeriodChip
-        label="Open Balance"
-        icon={<WalletIcon className="size-3.5" />}
-        isActive={selected === "open"}
-        onClick={() => onSelect("open")}
-      /> */}
       {sortedPeriods.map((period) => {
-        const status = getPeriodSettlementStatus(debts, period.id);
+        const status = getPeriodSettlementStatus(balances, period.id);
         return (
           <PeriodChip
             key={period.id}

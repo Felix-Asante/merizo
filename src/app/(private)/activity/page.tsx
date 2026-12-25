@@ -20,7 +20,7 @@ async function ActivityLoader() {
   if (!activeGroupId) redirect("/");
 
   const { data } = await getActivityPageData(activeGroupId);
-  if (!data) redirect("/");
+  if (!data) throw new Error("Failed to load activity data");
 
   return <ActivityPage groupId={activeGroupId} initialData={data} />;
 }

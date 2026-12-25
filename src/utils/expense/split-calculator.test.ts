@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { expenseSchema } from "@/validation/expense-validation";
+import {
+  calculateSplits,
+  distributeEvenly,
+  normalizeSplitsToTotal,
+} from "./split-calculator";
+
+const ids = ["a", "b", "c", "d", "e", "f", "g"];
+
+const expense = (over: object) => ({
+  title: "Rent",
+  amount: 100,
+  date: "2026-01-31",
+  paidById: "a",
+  participantIds: ["a", "b", "c"],
+  splitMethod: "equal",
+  customSplits: {},
+  ...over,
+});
+
+test("even splits pass validation for any group size", () => {
+  for (let n = 1; n <= ids.length; n++) {
+    const participantIds = ids.slice(0, n);
+    for (const amount of [100, 10, 0.05, 4.35, 1234.56]) {
+      for (const splitMethod of ["exact", "percentage"]) {
+        const customSplits = distributeEvenly(
+          splitMethod === "exact" ? amount : 100,
+          participantIds,
+        );
+        const result = expenseSchema.safeParse(
+          expense({ amount, participantIds, splitMethod, customSplits }),
+        );
+        assert.ok(result.success, `${splitMethod} ${amount} / ${n}`);
+      }
+    }
+  }
+});
+
+test("saved splits add up to the expense", () => {
+  for (let n = 1; n <= ids.length; n++) {
+    const splits = normalizeSplitsToTotal(
+      calculateSplits(100, ids.slice(0, n), "equal", {}),
+      100,
+    );
+    const cents = splits.reduce((sum, s) => sum + Math.round(s.amount * 100), 0);
+    assert.equal(cents, 10000);
+  }
+});
+
+test("bad expenses are rejected", () => {
+  for (const over of [
+    { amount: -5 },
+    { amount: 1.234 },
+    { participantIds: ["a", "a"] },
+    { splitMethod: "exact", customSplits: { a: 10, b: 10, c: 10 } },
+    { splitMethod: "exact", customSplits: { a: 150, b: -50, c: 0 } },
+  ]) {
+    assert.ok(!expenseSchema.safeParse(expense(over)).success, JSON.stringify(over));
+  }
+});

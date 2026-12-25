@@ -8,7 +8,8 @@ export const expenseSchema = z
       .min(1, "Title is required"),
     amount: z
       .number(INPUT_REQUIRED_INVALID_ERROR_MESSAGE)
-      .positive("Amount must be greater than 0"),
+      .positive("Amount must be greater than 0")
+      .multipleOf(0.01, "Use at most 2 decimals"),
     date: z
       .string(INPUT_REQUIRED_INVALID_ERROR_MESSAGE)
       .min(1, "Date is required"),
@@ -18,9 +19,10 @@ export const expenseSchema = z
       .min(1, "Select who paid"),
     participantIds: z
       .array(z.string(INPUT_REQUIRED_INVALID_ERROR_MESSAGE))
-      .min(1, "Select at least one participant"),
+      .min(1, "Select at least one participant")
+      .refine((ids) => new Set(ids).size === ids.length, "Duplicate participant"),
     splitMethod: z.enum(["equal", "exact", "percentage"]),
-    customSplits: z.record(z.string(), z.number()),
+    customSplits: z.record(z.string(), z.number().min(0)),
   })
   .superRefine((data, ctx) => {
     if (data.splitMethod === "exact") {
@@ -31,7 +33,7 @@ export const expenseSchema = z
       if (Math.abs(sum - data.amount) > 0.01) {
         ctx.addIssue({
           code: "custom",
-          message: `Amounts must total $${data.amount.toFixed(2)} (currently $${sum.toFixed(2)})`,
+          message: `Amounts must total ${data.amount.toFixed(2)} (currently ${sum.toFixed(2)})`,
           path: ["customSplits"],
         });
       }

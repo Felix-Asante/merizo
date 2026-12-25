@@ -19,7 +19,7 @@ export type CreateExpenseBody = {
   amount: number;
   title: string;
   date: string;
-  note: string | null;
+  note?: string;
   splitMethod: SplitMethod;
   paidById: string;
   participantIds: string[];

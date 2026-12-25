@@ -8,7 +8,6 @@ import { UserAvatar } from "@/ui/shared/avatar";
 import { cn } from "@/ui/utils";
 import {
   ActivityIcon,
-  BellIcon,
   HomeIcon,
   PlusIcon,
   HandCoinsIcon,
@@ -74,10 +73,6 @@ export function Sidebar() {
             {currentUser?.email ?? ""}
           </p>
         </div>
-        <button className="relative p-2 rounded-lg hover:bg-accent transition-colors">
-          <BellIcon className="size-4 text-muted-foreground" />
-          <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-destructive" />
-        </button>
       </div>
     </aside>
   );

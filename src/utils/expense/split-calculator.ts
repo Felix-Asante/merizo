@@ -23,6 +23,19 @@ export function normalizeSplitsToTotal(
   return rounded;
 }
 
+/** Splits a total into 2-decimal parts that add up to it exactly. */
+export function distributeEvenly(
+  total: number,
+  ids: string[],
+): Record<string, number> {
+  const cents = Math.round(total * 100);
+  const base = Math.floor(cents / ids.length);
+  const remainder = cents - base * ids.length;
+  return Object.fromEntries(
+    ids.map((id, i) => [id, (base + (i < remainder ? 1 : 0)) / 100]),
+  );
+}
+
 export function calculateSplits(
   totalAmount: number,
   participantIds: string[],

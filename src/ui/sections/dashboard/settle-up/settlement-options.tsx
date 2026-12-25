@@ -1,17 +1,17 @@
 "use client";
 
+import { useCurrency } from "@/hooks/use-currency";
 import { motion } from "framer-motion";
 import { ArrowRightIcon, SparklesIcon } from "lucide-react";
 import { Button } from "@/ui/base/button";
 import { UserAvatar } from "@/ui/shared/avatar";
 import { cn } from "@/ui/utils";
 import {
-  getContextLabel,
+  getPeriodLabel,
   type SettlementSuggestion,
 } from "@/lib/settlement-engine";
 import type {
   SettleMember,
-  SettlementContext,
   SettlementPeriod,
 } from "@/types/settlement";
 
@@ -19,7 +19,7 @@ interface SettlementOptionsProps {
   suggestions: SettlementSuggestion[];
   members: SettleMember[];
   currentUserMemberId: string;
-  context: SettlementContext;
+  periodId: string;
   periods: SettlementPeriod[];
   onSettle: (suggestion: SettlementSuggestion) => void;
 }
@@ -28,7 +28,7 @@ export function SettlementOptions({
   suggestions,
   members,
   currentUserMemberId,
-  context,
+  periodId,
   periods,
   onSettle,
 }: SettlementOptionsProps) {
@@ -38,7 +38,8 @@ export function SettlementOptions({
     return m?.isCurrentUser ? "You" : (m?.name ?? "Unknown");
   };
 
-  const contextLabel = getContextLabel(context, periods);
+  const { format } = useCurrency();
+  const periodLabel = getPeriodLabel(periodId, periods);
 
   if (suggestions.length === 0) {
     return (
@@ -53,10 +54,7 @@ export function SettlementOptions({
         </div>
         <p className="text-sm font-semibold mb-1">All settled!</p>
         <p className="text-xs text-muted-foreground">
-          No outstanding debts
-          {context === "open"
-            ? " across open balances"
-            : ` in ${contextLabel}`}
+          No outstanding debts in {periodLabel}
         </p>
       </motion.section>
     );
@@ -72,7 +70,7 @@ export function SettlementOptions({
 
   return (
     <motion.section
-      key={context}
+      key={periodId}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: 0.05 }}
@@ -120,10 +118,10 @@ export function SettlementOptions({
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
                   <p className="text-xs text-muted-foreground">
-                    ${suggestion.amount.toFixed(2)}
+                    {format(suggestion.amount)}
                   </p>
                   <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted/50 text-muted-foreground">
-                    {contextLabel}
+                    {periodLabel}
                   </span>
                 </div>
               </div>

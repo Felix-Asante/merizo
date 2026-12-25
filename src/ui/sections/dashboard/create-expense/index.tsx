@@ -22,6 +22,7 @@ import { SubmitButton } from "./submit-button";
 import { useMutation } from "@tanstack/react-query";
 import { createExpense } from "@/services/expenses/expense-actions";
 import { Logger } from "@/lib/logger";
+import { distributeEvenly } from "@/utils/expense/split-calculator";
 import { getErrorMessage } from "@/utils/errors";
 import { useRouter } from "next/navigation";
 
@@ -89,19 +90,11 @@ export function CreateExpense() {
 
     if (!needsInit) return;
 
-    const splits: Record<string, number> = {};
-    if (splitMethod === "exact") {
-      const share = amount / participants.length;
-      participants.forEach((id) => {
-        splits[id] = Math.round(share * 100) / 100;
-      });
-    } else {
-      const pct = 100 / participants.length;
-      participants.forEach((id) => {
-        splits[id] = Math.round(pct * 100) / 100;
-      });
-    }
-    form.setValue("customSplits", splits);
+    form.setValue(
+      "customSplits",
+      distributeEvenly(splitMethod === "exact" ? amount : 100, participants),
+      { shouldValidate: true },
+    );
   }, [splitMethod, participantIds, amount, form]);
 
   useEffect(() => {
@@ -128,7 +121,7 @@ export function CreateExpense() {
         amount: data.amount,
         title: data.title,
         date: data.date,
-        note: data.note ?? null,
+        note: data.note,
         splitMethod: data.splitMethod,
         paidById: data.paidById,
         participantIds: data.participantIds,

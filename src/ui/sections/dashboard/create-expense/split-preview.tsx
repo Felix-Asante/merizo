@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { motion } from "framer-motion";
@@ -19,6 +20,7 @@ const COLLAPSED_LIMIT = 3;
 
 export function SplitPreview({ members, currentUserId }: SplitPreviewProps) {
   const { watch } = useFormContext<ExpenseFormValues>();
+  const { format } = useCurrency();
   const amount = watch("amount");
   const paidById = watch("paidById");
   const participantIds = watch("participantIds");
@@ -63,7 +65,7 @@ export function SplitPreview({ members, currentUserId }: SplitPreviewProps) {
         <span className="text-sm font-medium">
           {payerIsCurrentUser ? "You" : payer?.name} paid
         </span>
-        <span className="ml-auto text-sm font-bold">${amount.toFixed(2)}</span>
+        <span className="ml-auto text-sm font-bold">{format(amount)}</span>
       </div>
 
       <div className="space-y-2">
@@ -83,7 +85,7 @@ export function SplitPreview({ members, currentUserId }: SplitPreviewProps) {
                   : "text-red-400",
               )}
             >
-              ${item.share.toFixed(2)}
+              {format(item.share)}
             </span>
           </div>
         ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDownIcon, ArrowRightIcon, HistoryIcon } from "lucide-react";
@@ -17,6 +18,7 @@ export function SettlementHistory({
   settlements,
   members,
 }: SettlementHistoryProps) {
+  const { format } = useCurrency();
   const [expanded, setExpanded] = useState(false);
 
   const getMember = (id: string) => members.find((m) => m.id === id);
@@ -93,12 +95,21 @@ export function SettlementHistory({
                         )}
                       </span>
                       <span className="text-[10px] text-muted-foreground">
-                        {new Date(record.createdAt).toLocaleDateString()}
+                        {new Date(
+                          record.settledOn
+                            ? `${record.settledOn}T00:00`
+                            : record.createdAt,
+                        ).toLocaleDateString()}
                       </span>
                     </div>
+                    {record.note && (
+                      <p className="text-xs text-muted-foreground mt-1 break-words">
+                        {record.note}
+                      </p>
+                    )}
                   </div>
                   <span className="text-sm font-semibold text-emerald-400">
-                    ${record.amount.toFixed(2)}
+                    {format(record.amount)}
                   </span>
                 </div>
               ))}

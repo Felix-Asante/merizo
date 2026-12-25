@@ -4,6 +4,7 @@ import { withAuthenticatedUser } from "@/lib/auth/server";
 import { groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { Logger } from "@/lib/logger";
 import type { ActivityItem } from "@/types/expenses";
+import { unstable_rethrow } from "next/navigation";
 
 const logger = new Logger("ActivityActions");
 
@@ -119,6 +120,7 @@ export async function getActivityPageData(
 
     return { error: null, data };
   } catch (error) {
+    unstable_rethrow(error);
     logger.error("Failed to get activity page data", error as Error);
     return { error: "Failed to load activities", data: null };
   }

@@ -17,7 +17,7 @@ import { Logger } from "@/lib/logger";
 
 const logger = new Logger("SignupForm");
 
-export function SignupForm() {
+export function SignupForm({ redirectTo }: { redirectTo: string }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -38,8 +38,8 @@ export function SignupForm() {
 
     try {
       await authService.signup(data);
-      toast.success("Account created successfully. You can now log in.");
-      router.push("/login");
+      toast.success("Account created successfully.");
+      router.push(redirectTo);
     } catch (err) {
       if (err instanceof Error) {
         toast.error(err.message);
@@ -56,8 +56,11 @@ export function SignupForm() {
   return (
     <Form {...form}>
       <form
+        // Keeps the password out of the URL if submitted before hydration
+        method="post"
         onSubmit={form.handleSubmit(handleSubmit)}
         className="gap-5 grid sm:grid-cols-2"
+        noValidate
       >
         <FormInput
           name="name"

@@ -1,11 +1,12 @@
 "use client";
 "use memo";
+import { useCurrency } from "@/hooks/use-currency";
 import type { GroupMember } from "@/types/groups";
 import { Input } from "@/ui/base/input";
 import { UserAvatar } from "@/ui/shared/avatar";
 import { Tab } from "@/ui/shared/tab";
 import { cn } from "@/ui/utils";
-import { getSplitTotal } from "@/utils/expense/split-calculator";
+import { distributeEvenly, getSplitTotal } from "@/utils/expense/split-calculator";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
 import { AnimatePresence, motion } from "framer-motion";
 import { SearchIcon } from "lucide-react";
@@ -26,6 +27,7 @@ interface SplitMethodSectionProps {
 
 export function SplitMethodSection({ members }: SplitMethodSectionProps) {
   const { watch, setValue, formState } = useFormContext<ExpenseFormValues>();
+  const { symbol, format } = useCurrency();
   const splitMethod = watch("splitMethod");
   const participantIds = watch("participantIds");
   const amount = watch("amount");
@@ -34,49 +36,32 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
     formState.errors.customSplits?.root?.message ??
     (formState.errors.customSplits?.message as string | undefined);
 
+  const splitTotal = getSplitTotal(participantIds ?? [], customSplits);
   const participants = members.filter((m) => participantIds?.includes(m.id));
 
   const handleMethodChange = (method: SplitMethod) => {
     setValue("splitMethod", method);
     if (method === "equal") {
       setValue("customSplits", {});
-    } else if (method === "exact") {
-      const share = participants.length > 0 ? amount / participants.length : 0;
-      const splits: Record<string, number> = {};
-      participants.forEach((m) => {
-        splits[m.id] = Math.round(share * 100) / 100;
-      });
-      setValue("customSplits", splits);
     } else {
-      const pct = participants.length > 0 ? 100 / participants.length : 0;
-      const splits: Record<string, number> = {};
-      participants.forEach((m) => {
-        splits[m.id] = Math.round(pct * 100) / 100;
-      });
-      setValue("customSplits", splits);
+      setValue(
+        "customSplits",
+        distributeEvenly(
+          method === "exact" ? amount : 100,
+          participants.map((m) => m.id),
+        ),
+        { shouldValidate: true },
+      );
     }
   };
 
   const updateCustomSplit = (memberId: string, value: number) => {
-    setValue("customSplits", { ...customSplits, [memberId]: value });
+    setValue("customSplits", { ...customSplits, [memberId]: value }, {
+      shouldValidate: true,
+    });
   };
 
-  const distributeEvenly = () => {
-    if (participants.length === 0) return;
-    const splits: Record<string, number> = {};
-    if (splitMethod === "exact") {
-      const share = amount / participants.length;
-      participants.forEach((m) => {
-        splits[m.id] = Math.round(share * 100) / 100;
-      });
-    } else {
-      const pct = 100 / participants.length;
-      participants.forEach((m) => {
-        splits[m.id] = Math.round(pct * 100) / 100;
-      });
-    }
-    setValue("customSplits", splits);
-  };
+  const handleDistribute = () => handleMethodChange(splitMethod);
 
   return (
     <motion.section
@@ -114,11 +99,12 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
               participants={participants}
               customSplits={customSplits}
               onUpdate={updateCustomSplit}
-              suffix="$"
-              total={getSplitTotal(participantIds ?? [], customSplits)}
+              suffix={symbol}
+              totalLabel={format(splitTotal)}
+              total={splitTotal}
               target={amount}
-              targetLabel={`$${amount.toFixed(2)}`}
-              onDistribute={distributeEvenly}
+              targetLabel={format(amount)}
+              onDistribute={handleDistribute}
             />
           )}
 
@@ -128,10 +114,11 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
               customSplits={customSplits}
               onUpdate={updateCustomSplit}
               suffix="%"
-              total={getSplitTotal(participantIds ?? [], customSplits)}
+              totalLabel={`${parseFloat(splitTotal.toFixed(2))}%`}
+              total={splitTotal}
               target={100}
               targetLabel="100%"
-              onDistribute={distributeEvenly}
+              onDistribute={handleDistribute}
             />
           )}
         </motion.div>
@@ -143,6 +130,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
 }
 
 function EqualPreview({ amount, count }: { amount: number; count: number }) {
+  const { format } = useCurrency();
   if (count === 0) {
     return (
       <p className="text-sm text-muted-foreground text-center py-4">
@@ -155,7 +143,7 @@ function EqualPreview({ amount, count }: { amount: number; count: number }) {
 
   return (
     <div className="text-center py-4">
-      <p className="text-2xl font-bold">${share.toFixed(2)}</p>
+      <p className="text-2xl font-bold">{format(share)}</p>
       <p className="text-sm text-muted-foreground mt-1">
         per person &middot; {count} {count === 1 ? "person" : "people"}
       </p>
@@ -168,6 +156,7 @@ interface CustomInputsProps {
   customSplits: Record<string, number>;
   onUpdate: (id: string, value: number) => void;
   suffix: string;
+  totalLabel: string;
   total: number;
   target: number;
   targetLabel: string;
@@ -179,6 +168,7 @@ function CustomInputs(props: CustomInputsProps) {
     customSplits,
     onUpdate,
     suffix,
+    totalLabel,
     total,
     target,
     targetLabel,
@@ -210,8 +200,7 @@ function CustomInputs(props: CustomInputsProps) {
             isBalanced ? "text-emerald-400" : "text-destructive",
           )}
         >
-          {suffix === "$" ? `$${total.toFixed(2)}` : `${total.toFixed(1)}%`} /{" "}
-          {targetLabel}
+          {totalLabel} / {targetLabel}
         </span>
       </div>
 
@@ -234,23 +223,12 @@ function CustomInputs(props: CustomInputsProps) {
             <span className="flex-1 text-sm font-medium truncate">
               {member.userId === currentUser?.id ? "You" : member.name}
             </span>
-            <div className="relative w-24">
-              <Input
-                type="text"
-                inputMode="decimal"
-                value={customSplits[member.id] ?? ""}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  if (raw === "" || /^\d*\.?\d{0,2}$/.test(raw)) {
-                    onUpdate(member.id, raw === "" ? 0 : parseFloat(raw) || 0);
-                  }
-                }}
-                className="h-9 rounded-lg pr-6 text-right text-sm"
-              />
-              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-                {suffix}
-              </span>
-            </div>
+            <SplitInput
+              label={member.name}
+              value={customSplits[member.id] ?? 0}
+              suffix={suffix}
+              onChange={(value) => onUpdate(member.id, value)}
+            />
           </div>
         ))}
         {filtered.length === 0 && search && (
@@ -259,6 +237,44 @@ function CustomInputs(props: CustomInputsProps) {
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+function SplitInput({
+  label,
+  value,
+  suffix,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  suffix: string;
+  onChange: (value: number) => void;
+}) {
+  const [text, setText] = useState(String(value));
+  // Keep what was typed ("12.") until the value is changed from outside
+  const shown = (parseFloat(text) || 0) === value ? text : String(value);
+
+  return (
+    <div className="relative w-28">
+      <Input
+        type="text"
+        inputMode="decimal"
+        aria-label={label}
+        value={shown}
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (/^\d*\.?\d{0,2}$/.test(raw)) {
+            setText(raw);
+            onChange(parseFloat(raw) || 0);
+          }
+        }}
+        className="h-9 rounded-lg pr-11 text-right text-sm"
+      />
+      <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+        {suffix}
+      </span>
     </div>
   );
 }

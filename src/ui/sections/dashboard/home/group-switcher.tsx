@@ -23,7 +23,7 @@ export interface GroupSwitcherGroup {
 
 interface GroupSwitcherProps {
   groups: UserGroup[];
-  activeGroupId: string;
+  activeGroupId: string | null;
   onGroupChange: (groupId: string) => void;
   onCreateGroup: () => void;
   onJoinGroup: () => void;
@@ -141,7 +141,7 @@ function Trigger(props: TriggerProps) {
 
 interface GroupListProps {
   groups: UserGroup[];
-  activeGroupId: string;
+  activeGroupId: string | null;
   onGroupChange: (groupId: string) => void;
   onCreateGroup: () => void;
   onJoinGroup: () => void;

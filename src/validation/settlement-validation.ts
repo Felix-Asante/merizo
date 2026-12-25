@@ -5,7 +5,7 @@ export const manualSettlementSchema = z
     periodId: z.string().min(1, "Select a period"),
     fromId: z.string().min(1, "Select who is paying"),
     toId: z.string().min(1, "Select who is receiving"),
-    amount: z.number().positive("Amount must be greater than 0"),
+    amount: z.number().positive("Amount must be greater than 0").multipleOf(0.01, "Use at most 2 decimals"),
     note: z.string().optional(),
     date: z.string().min(1, "Date is required"),
   })
