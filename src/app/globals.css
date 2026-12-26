@@ -211,7 +211,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/60;
+    @apply border-border outline-ring/60 scroll-smooth;
   }
   body {
     @apply bg-background text-foreground font-sans;
@@ -246,5 +246,12 @@
 @keyframes draw {
   from {
     stroke-dashoffset: 1;
+  }
+}
+
+/* Sheets of paper opening up from a stack */
+@keyframes fan {
+  from {
+    rotate: 0deg;
   }
 }

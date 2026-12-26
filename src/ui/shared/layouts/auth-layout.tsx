@@ -24,7 +24,12 @@ export function AuthLayout({
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-2">
       <aside className="relative overflow-hidden bg-night h-52 sm:h-64 lg:h-auto lg:sticky lg:top-0 lg:max-h-dvh">
-        <AppBrand className="absolute left-5 top-5 lg:left-12 lg:top-10 z-10" />
+        <Link
+          href="/"
+          className="absolute left-5 top-5 lg:left-12 lg:top-10 z-10 rounded-lg"
+        >
+          <AppBrand />
+        </Link>
         <div className="hidden lg:block absolute left-12 right-12 top-[18%] z-10 max-w-lg">
           <p className="font-display text-5xl leading-[1.05] font-medium text-balance">
             Split any bill, skip the maths

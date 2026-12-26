@@ -5,7 +5,6 @@ import FormInput from "@/ui/shared/inputs/form-input";
 import { PasswordInput } from "@/ui/shared/inputs/password-input";
 import { LockIcon, MailIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { Button } from "@/ui/base/button";
@@ -32,7 +31,6 @@ interface LoginFormProps {
 export function LoginForm({ inviteCode, groupId }: LoginFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
-  const router = useRouter();
 
   const form = useForm<LoginSchemaInput>({
     resolver: zodResolver(loginSchema),
@@ -47,8 +45,14 @@ export function LoginForm({ inviteCode, groupId }: LoginFormProps) {
 
     try {
       await authService.login(data);
-      if (inviteCode) router.push(getJoinPath(inviteCode));
-      else router.push(groupId ? `/open/${encodeURIComponent(groupId)}` : "/");
+      // A full load, or "/" can still show the public page from before
+      window.location.assign(
+        inviteCode
+          ? getJoinPath(inviteCode)
+          : groupId
+            ? `/open/${encodeURIComponent(groupId)}`
+            : "/",
+      );
     } catch (err) {
       if (isEmailNotVerified(err)) {
         try {
