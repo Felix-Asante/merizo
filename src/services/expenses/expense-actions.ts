@@ -11,6 +11,7 @@ import { GroupRepo, groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { recurringRepo } from "@/lib/db/pg/drizzle/recurring-repo";
 import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
 import { Logger } from "@/lib/logger";
+import { checkLimit } from "@/services/auth/rate-limit";
 import type {
   ExpenseBody,
   ExpenseDetails,
@@ -60,17 +61,18 @@ export async function createExpense(
   values: ExpenseBody,
 ): Promise<{ error: string | null }> {
   try {
-    await withAuthenticatedUser((user) =>
-      withTransaction(async (tx) => {
-        const { repeat, ...body } = expenseSchema.parse(values);
+    await withAuthenticatedUser(async (user) => {
+      const { repeat, ...body } = expenseSchema.parse(values);
+      await checkLimit("create-expense", user.id);
+      await withTransaction(async (tx) => {
         const recurringId = repeat
           ? await startRepeating(tx, groupId, user.id, body, repeat)
           : null;
         await saveNewExpense(tx, groupId, user.id, body, recurringId, {
           repeat: repeat ?? undefined,
         });
-      }),
-    );
+      });
+    });
     revalidatePath("/", "layout");
     return { error: null };
   } catch (error) {

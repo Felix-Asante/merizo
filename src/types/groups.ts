@@ -13,7 +13,6 @@ export type UserGroup = {
 export type CreateGroupBody = {
   name: string;
   slug: string;
-  inviteCode: string;
   currency: string;
   type?: string;
 };

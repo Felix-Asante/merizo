@@ -66,11 +66,10 @@ export class AccountRepo {
       );
   }
 
-  /** Attempts in the current 15 minutes, including this one. */
-  async countPasswordAttempt(userId: string) {
-    const id = `password-check:${userId}`;
+  /** Attempts since the first one in this time window, including this one. */
+  async countAttempt(id: string, windowMs: number) {
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + 15 * 60 * 1000);
+    const expiresAt = new Date(now.getTime() + windowMs);
     const [row] = await this.db
       .insert(verification)
       .values({ id, identifier: id, value: "1", expiresAt })
@@ -85,10 +84,8 @@ export class AccountRepo {
     return Number(row.count);
   }
 
-  async clearPasswordAttempts(userId: string) {
-    await this.db
-      .delete(verification)
-      .where(eq(verification.id, `password-check:${userId}`));
+  async clearAttempts(id: string) {
+    await this.db.delete(verification).where(eq(verification.id, id));
   }
 
   async anonymizeUser(userId: string, email: string) {

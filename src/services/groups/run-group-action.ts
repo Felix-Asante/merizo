@@ -28,10 +28,13 @@ export type Repos = {
 export async function runGroupAction<T>(
   name: string,
   action: (user: User, repos: Repos) => Promise<T>,
+  /** Runs first, outside the transaction. */
+  before?: (user: User) => Promise<void>,
 ): ActionResult<T> {
   try {
-    const data = await withAuthenticatedUser((user) =>
-      withTransaction((tx) =>
+    const data = await withAuthenticatedUser(async (user) => {
+      await before?.(user);
+      return withTransaction((tx) =>
         action(user, {
           groups: new GroupRepo(tx),
           memberships: new MembershipRepo(tx),
@@ -39,8 +42,8 @@ export async function runGroupAction<T>(
           log: new ActivityLogRepo(tx),
           notifications: new NotificationRepo(tx),
         }),
-      ),
-    );
+      );
+    });
     revalidatePath("/", "layout");
     return { error: null, data };
   } catch (error) {

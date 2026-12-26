@@ -95,7 +95,12 @@ export const expense = pgTable("expense", {
   periodId: text("period_id")
     .notNull()
     .references(() => monthlyPeriods.id, { onDelete: "cascade" }),
-});
+}, (table) => [
+  index("expense_org_idx").on(table.organizationId),
+  index("expense_period_idx").on(table.periodId),
+  index("expense_paid_by_idx").on(table.paidByUserId),
+  index("expense_recurring_idx").on(table.recurringExpenseId),
+]);
 
 export const expenseSplit = pgTable("expense_split", {
   id: text("id").primaryKey(),
@@ -111,7 +116,10 @@ export const expenseSplit = pgTable("expense_split", {
   percentage: numeric("percentage"),
   // How many shares this person takes, when split by shares
   shares: integer("shares"),
-});
+}, (table) => [
+  index("expense_split_expense_idx").on(table.expenseId),
+  index("expense_split_member_idx").on(table.memberId),
+]);
 
 export const monthlyPeriods = pgTable(
   "monthly_periods",
@@ -148,7 +156,9 @@ export const settlements = pgTable("settlements", {
   // Same as for expenses
   deletedAt: timestamp("deleted_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("settlements_period_idx").on(table.periodId),
+]);
 
 export const settlementItems = pgTable("settlement_items", {
   id: text("id").primaryKey(),
@@ -162,7 +172,11 @@ export const settlementItems = pgTable("settlement_items", {
     .notNull()
     .references(() => member.id),
   amount: numeric("amount").notNull(),
-});
+}, (table) => [
+  index("settlement_items_settlement_idx").on(table.settlementId),
+  index("settlement_items_from_idx").on(table.fromMemberId),
+  index("settlement_items_to_idx").on(table.toMemberId),
+]);
 
 /** When someone last asked a person to pay them back, so it stays polite. */
 export const paymentReminder = pgTable(

@@ -143,8 +143,19 @@ src/
 - **App** — Build with `bun run build` and run `bun run start`, or deploy to [Vercel](https://vercel.com/) (recommended for Next.js).
 - **Env** — Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your production URL), `RESEND_API_KEY`, `EMAIL_FROM` and `CRON_SECRET`.
 - **Daily job** — `.github/workflows/daily-job.yml` calls `GET /api/cron/daily` on the live site every morning, whatever the host. In the GitHub repository settings (Secrets and variables → Actions), add the variable `APP_URL` (your production URL) and the secret `CRON_SECRET` (the same value as on the host). It runs from the `main` branch only, and GitHub pauses it after 60 days without activity in a public repository. It erases groups, expenses and payments 30 days after they were deleted, as the privacy policy promises, adds repeating expenses and sends the weekly summary. Without it, nothing is erased and no summaries go out.
+- **Health check** — `GET /api/health` answers 200 when the app can reach its database, and 503 when it can't. Point an uptime monitor at it.
 - **Link previews** — `BETTER_AUTH_URL` must also be set while building, or shared links show no picture.
 - **Contact email** — Set `CONTACT_EMAIL` before building. The contact page, privacy policy and terms show it.
+
+### Staging
+
+Try changes on a separate database, never on the real one.
+
+1. Create an empty database for staging. Don't copy production: it holds real emails, and a test could email real people.
+2. Run the migrations on it: `DATABASE_URL="<staging URL>" bun run db:migrate`. On Neon, use the URL without `-pooler` for this.
+3. On the host, set `DATABASE_URL` for test deployments (Preview on Vercel) to the staging URL. Give them their own `BETTER_AUTH_SECRET`, and a `BETTER_AUTH_URL` that matches their address, or logging in won't work.
+
+For every new migration, run it on staging first, then on production.
 
 ---
 

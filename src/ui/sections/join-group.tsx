@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
-type Status = "invalid" | "member" | "invited" | "requested" | "new";
+type Status = "invalid" | "limited" | "member" | "invited" | "requested" | "new";
 
 interface JoinGroupProps {
   code: string;
@@ -25,6 +25,10 @@ const TEXT: Record<Status, { heading: string; text: string }> = {
   invalid: {
     heading: "This invite doesn't work",
     text: "It may have been used, reset or expired. Ask for a new one.",
+  },
+  limited: {
+    heading: "Too many attempts",
+    text: "Wait 15 minutes, then open your invite again.",
   },
   member: {
     heading: "You're already in",
@@ -133,7 +137,7 @@ export function JoinGroup({ code, group, status, email }: JoinGroupProps) {
                 href="/"
                 className={cn(
                   buttonVariants({ variant: "ghost", size: "lg" }),
-                  status === "invalid" || status === "requested"
+                  !group || status === "requested"
                     ? PRIMARY
                     : SECONDARY,
                 )}

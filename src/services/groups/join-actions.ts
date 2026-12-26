@@ -5,6 +5,7 @@ import { withAuthenticatedUser } from "@/lib/auth/server";
 import { membershipRepo } from "@/lib/db/pg/drizzle/membership-repo";
 import { sendJoinApprovedEmail, sendJoinRequestEmail } from "@/lib/email/group-emails";
 import { sendLater } from "@/lib/email/send-later";
+import { checkLimit } from "@/services/auth/rate-limit";
 import { assertGroupMembers } from "@/services/expenses/guards";
 import { UserError } from "@/utils/errors/user-error";
 import { isGroupAdmin } from "@/utils/group/permissions";
@@ -78,7 +79,7 @@ export async function joinGroup(
       );
     }
     return { groupId, status: "requested" as const };
-  });
+  }, (user) => checkLimit("group-code", user.id));
 }
 
 export async function cancelJoinRequest(groupId: string): ActionResult {

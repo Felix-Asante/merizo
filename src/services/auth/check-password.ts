@@ -1,19 +1,12 @@
 import { auth } from "@/lib/auth";
-import { AccountRepo } from "@/lib/db/pg/drizzle/account-repo";
-import db from "@/lib/db/pg";
 import { UserError } from "@/utils/errors/user-error";
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
-
-const MAX_ATTEMPTS = 5;
+import { checkLimit, resetLimit } from "./rate-limit";
 
 /** Throws unless this is the signed-in user's password. Limits guessing. */
 export async function checkPassword(userId: string, password: string) {
-  const repo = new AccountRepo(db);
-  // Counted before checking, so parallel guesses can't get around the limit
-  if ((await repo.countPasswordAttempt(userId)) > MAX_ATTEMPTS) {
-    throw new UserError("Too many attempts. Try again in 15 minutes.");
-  }
+  await checkLimit("password-check", userId);
 
   try {
     await auth.api.verifyPassword({
@@ -26,5 +19,5 @@ export async function checkPassword(userId: string, password: string) {
     }
     throw error;
   }
-  await repo.clearPasswordAttempts(userId);
+  await resetLimit("password-check", userId);
 }

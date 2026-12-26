@@ -4,8 +4,11 @@ import { auth } from "@/lib/auth";
 import { withAuthenticatedUser } from "@/lib/auth/server";
 import { groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { Logger } from "@/lib/logger";
+import { checkLimit } from "@/services/auth/rate-limit";
 import type { CreateGroupBody } from "@/types/groups";
 import { createGroupSchema } from "@/validation/group-validation";
+import { getUserErrorMessage } from "@/utils/errors/user-error";
+import { generateGroupCode } from "@/utils/group/code-generator";
 import { getGroupMembersTag, getUserGroupsTag } from "@/utils/cache";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { headers } from "next/headers";
@@ -34,10 +37,14 @@ export async function getUserGroups() {
 export async function createGroup(body: CreateGroupBody) {
   try {
     const result = await withAuthenticatedUser(async (user) => {
+      const details = createGroupSchema.parse(body);
+      await checkLimit("create-group", user.id);
       const response = await auth.api.createOrganization({
         body: {
           ...body,
-          ...createGroupSchema.parse(body),
+          ...details,
+          // Made here, or a chosen code could reveal which ones are taken
+          inviteCode: generateGroupCode(),
           keepCurrentActiveOrganization: false,
         },
         headers: await headers(),
@@ -58,7 +65,7 @@ export async function createGroup(body: CreateGroupBody) {
     return { error: null, success: true, data: result };
   } catch (error) {
     logger.error("Failed to create group", error as Error);
-    return { error: error, success: false, data: null };
+    return { error: getUserErrorMessage(error), success: false, data: null };
   }
 }
 

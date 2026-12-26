@@ -4,7 +4,6 @@ import { inviteMembers } from "@/services/groups/invite-actions";
 import { createGroup } from "@/services/groups/groups-service-server";
 import { Form } from "@/ui/base/form";
 import { generateRandomString, slugify } from "@/utils";
-import { generateGroupCode } from "@/utils/group/code-generator";
 import {
   createGroupFormSchema,
   type CreateGroupFormValues,
@@ -48,17 +47,13 @@ export function CreateGroup({ userName }: { userName: string }) {
     const payload = {
       name: data.name,
       slug: slug,
-      inviteCode: generateGroupCode(),
       currency: data.currency,
       type: data.type,
     };
     try {
       const result = await createGroupMutation.mutateAsync(payload);
       if (result.error || !result.success) {
-        toast.error("Failed to create group. Please try again.");
-        logger.error("Failed to create group", result.error as Error, {
-          payload,
-        });
+        toast.error(result.error);
         return;
       }
       setIsSuccess(true);
