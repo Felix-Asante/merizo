@@ -41,7 +41,7 @@ export function ExpenseOptions({
   isRecurring,
 }: ExpenseOptionsProps) {
   const { watch, formState } = useFormContext<ExpenseFormValues>();
-  const { format, decimals } = useCurrency();
+  const { format, decimals } = useCurrency(watch("currency"));
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   const [paidById, participantIds, method, amount, date, repeat] = watch([

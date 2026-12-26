@@ -5,10 +5,7 @@ import { GroupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import type { ActivityLogData } from "@/types/activity-log";
 import type { ExpenseBody } from "@/types/expenses";
 import { UserError } from "@/utils/errors/user-error";
-import {
-  calculateSplits,
-  normalizeSplitsToTotal,
-} from "@/utils/expense/split-calculator";
+import { getGroupAmounts } from "@/utils/expense/split-calculator";
 import { getCurrencyDecimals } from "@/utils/money";
 import { expenseSchema } from "@/validation/expense-validation";
 import { assertGroupMembers, assertOpenPeriod } from "./guards";
@@ -23,19 +20,33 @@ export async function validateExpense(
   values: ExpenseBody,
   existingMemberIds: string[] = [],
 ) {
-  const body = expenseSchema.parse(values);
+  const parsed = expenseSchema.parse(values);
   const me = await assertGroupMembers(
     groupRepo,
     groupId,
     userId,
-    [body.paidById, ...body.participantIds],
+    [parsed.paidById, ...parsed.participantIds],
     (id) => existingMemberIds.includes(id),
   );
 
   const group = await groupRepo.getById(groupId);
-  const decimals = getCurrencyDecimals(group.currency);
-  if (decimals === 0 && !Number.isInteger(body.amount)) {
+  const isForeign = !!parsed.currency && parsed.currency !== group.currency;
+  const body = {
+    ...parsed,
+    currency: isForeign ? parsed.currency : null,
+    exchangeRate: isForeign ? parsed.exchangeRate : null,
+  };
+  if (
+    getCurrencyDecimals(body.currency ?? group.currency) === 0 &&
+    !Number.isInteger(body.amount)
+  ) {
     throw new UserError("Use a whole number for this currency.");
+  }
+  const decimals = getCurrencyDecimals(group.currency);
+  if (getGroupAmounts(body, decimals).amount <= 0) {
+    throw new UserError(
+      "That comes to nothing in your group's currency. Check the exchange rate.",
+    );
   }
 
   return { me, body, decimals };
@@ -65,25 +76,20 @@ export async function prepareExpense(
   );
   await assertOpenPeriod(groupRepo, groupId, period.id);
 
-  const splits = normalizeSplitsToTotal(
-    calculateSplits(
-      body.amount,
-      body.participantIds,
-      body.splitMethod,
-      body.customSplits,
-    ),
-    body.amount,
-    decimals,
-  );
+  const { amount, splits } = getGroupAmounts(body, decimals);
 
   return {
     me,
     body,
+    amount,
     splits,
     row: {
       title: body.title,
       paidByUserId: body.paidById,
-      amount: body.amount.toString(),
+      amount: amount.toString(),
+      originalAmount: body.currency ? body.amount.toString() : null,
+      originalCurrency: body.currency ?? null,
+      exchangeRate: body.exchangeRate?.toString() ?? null,
       expenseDate,
       periodId: period.id,
       note: body.note || null,
@@ -96,6 +102,10 @@ export async function prepareExpense(
         expenseId,
         memberId: split.memberId,
         amount: split.amount.toString(),
+        originalAmount:
+          body.currency && body.splitMethod === "exact"
+            ? String(body.customSplits[split.memberId] ?? 0)
+            : null,
         percentage:
           body.splitMethod === "percentage"
             ? String(body.customSplits[split.memberId] ?? 0)
@@ -118,7 +128,7 @@ export async function saveNewExpense(
   log: Pick<ActivityLogData, "repeat" | "isAutomatic">,
 ) {
   const expenseRepo = new ExpenseRepo(tx);
-  const { me, body, row, splitRows } = await prepareExpense(
+  const { me, body, amount, row, splitRows } = await prepareExpense(
     new GroupRepo(tx),
     groupId,
     userId,
@@ -136,6 +146,6 @@ export async function saveNewExpense(
   await new ActivityLogRepo(tx).add(groupId, me.id, {
     action: "expense_added",
     expenseId: expense.id,
-    data: { title: body.title, amount: body.amount, ...log },
+    data: { title: body.title, amount, ...log },
   });
 }

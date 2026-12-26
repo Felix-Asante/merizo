@@ -56,12 +56,10 @@ interface ExpenseFormProps {
 }
 
 export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
-  const { groupId, currentMemberId, members, expense } = data;
+  const { groupId, currentMemberId, members, rates, expense } = data;
   const isRecurring = !!expense?.isRecurring;
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
-  const { decimals, format } = useCurrency();
-
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseSchema),
     mode: "onChange",
@@ -95,6 +93,7 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
   const splitMethod = form.watch("splitMethod");
   const participantIds = form.watch("participantIds");
   const amount = form.watch("amount");
+  const { decimals, format } = useCurrency(form.watch("currency"));
 
   useEffect(() => {
     if (splitMethod === "equal") {
@@ -184,7 +183,7 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
           className="grid grid-cols-1 gap-10 items-start xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-14"
         >
           <div className="space-y-8">
-            <ExpenseInfoSection />
+            <ExpenseInfoSection rates={rates} />
             <ExpenseOptions
               members={members}
               currentMemberId={currentMemberId}

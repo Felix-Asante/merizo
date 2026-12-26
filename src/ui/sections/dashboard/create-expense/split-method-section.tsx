@@ -35,7 +35,7 @@ interface SplitMethodSectionProps {
 
 export function SplitMethodSection({ members }: SplitMethodSectionProps) {
   const { watch, setValue, formState } = useFormContext<ExpenseFormValues>();
-  const { symbol, format, decimals } = useCurrency();
+  const { symbol, format, decimals } = useCurrency(watch("currency"));
   const splitMethod = watch("splitMethod");
   const participantIds = watch("participantIds");
   const amount = watch("amount");
@@ -140,7 +140,8 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
 }
 
 function EqualPreview({ amount, count }: { amount: number; count: number }) {
-  const { format, decimals } = useCurrency();
+  const { watch } = useFormContext<ExpenseFormValues>();
+  const { format, decimals } = useCurrency(watch("currency"));
   if (count === 0) {
     return (
       <p className="text-sm text-muted-foreground text-center py-2">
@@ -173,7 +174,8 @@ function ShareInputs({
   amount: number;
 }) {
   const { currentUser } = useCurrentUser();
-  const { format, decimals } = useCurrency();
+  const { watch } = useFormContext<ExpenseFormValues>();
+  const { format, decimals } = useCurrency(watch("currency"));
   const amounts = new Map(
     normalizeSplitsToTotal(
       calculateSplits(

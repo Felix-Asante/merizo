@@ -1,3 +1,4 @@
+import type { ExpenseBody } from "@/types/expenses";
 import type { SplitMethod, SplitResult, SplitPreviewItem } from "@/types";
 
 /** Rounds to the currency's smallest unit, keeping the exact total. */
@@ -84,6 +85,32 @@ export function calculateSplits(
       }));
     }
   }
+}
+
+/**
+ * The total and everyone's part in the group's currency. Without a rate, the
+ * amounts already are.
+ */
+export function getGroupAmounts(
+  values: Pick<
+    ExpenseBody,
+    "amount" | "participantIds" | "splitMethod" | "customSplits" | "exchangeRate"
+  >,
+  decimals: number,
+): { amount: number; splits: SplitResult[] } {
+  const { participantIds, splitMethod, customSplits } = values;
+  const rate = values.exchangeRate ?? 1;
+  const factor = 10 ** decimals;
+  const amount = values.exchangeRate
+    ? Math.round(values.amount * rate * factor) / factor
+    : values.amount;
+  const splits = calculateSplits(
+    values.amount,
+    participantIds,
+    splitMethod,
+    customSplits,
+  ).map((s) => ({ ...s, amount: s.amount * rate }));
+  return { amount, splits: normalizeSplitsToTotal(splits, amount, decimals) };
 }
 
 export function calculatePreview(

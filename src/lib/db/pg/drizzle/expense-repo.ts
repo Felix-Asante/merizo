@@ -11,7 +11,7 @@ import {
 } from "./schemas/expense-schema";
 import type { SpendingRow } from "@/utils/expense/spending";
 import type { InferInsertModel } from "drizzle-orm";
-import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, isNotNull, isNull, sql } from "drizzle-orm";
 
 type ExpenseInsertSchema = InferInsertModel<typeof expense>;
 type ExpenseSplitInsertSchema = InferInsertModel<typeof expenseSplit>;
@@ -109,6 +109,27 @@ export class ExpenseRepo {
       .where(
         and(eq(expense.organizationId, groupId), isNull(expense.deletedAt)),
       );
+  }
+
+  /** The last exchange rate used for each currency. */
+  async getLastRates(groupId: string): Promise<Record<string, number>> {
+    const rows = await this.db
+      .selectDistinctOn([expense.originalCurrency], {
+        currency: expense.originalCurrency,
+        rate: expense.exchangeRate,
+      })
+      .from(expense)
+      .where(
+        and(
+          eq(expense.organizationId, groupId),
+          isNull(expense.deletedAt),
+          isNotNull(expense.originalCurrency),
+        ),
+      )
+      .orderBy(expense.originalCurrency, desc(expense.createdAt));
+    return Object.fromEntries(
+      rows.map((r) => [r.currency, Number(r.rate)]),
+    );
   }
 
   async update(expenseId: string, values: Partial<ExpenseInsertSchema>) {

@@ -1,17 +1,12 @@
 "use client";
 
 import { getGroupTypeIcon } from "@/config/group-type-icons";
-import { useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { SearchIcon, ChevronDownIcon, CheckIcon } from "lucide-react";
-import { Popover } from "radix-ui";
-import { cn } from "@/ui/utils";
-import { Input } from "@/ui/base/input";
+import { ChevronDownIcon } from "lucide-react";
 import { FormField, FormItem, FormLabel, FormMessage } from "@/ui/base/form";
 import FormInput from "@/ui/shared/inputs/form-input";
 import { ChoiceChip } from "@/ui/shared/choice-chip";
-import { BottomSheet } from "@/ui/shared/bottom-sheet";
-import { useMediaQuery } from "@/ui/hooks/use-media-query";
+import { CurrencyPicker } from "@/ui/shared/currency-picker";
 import type { GroupDetailsValues } from "@/validation/group-validation";
 import { GROUP_TYPES, CURRENCIES } from "@/config/constants";
 
@@ -68,19 +63,6 @@ export function GroupTypeSelector() {
 
 export function CurrencySelector() {
   const { control } = useFormContext<GroupDetailsValues>();
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
-
-  const filtered = useMemo(
-    () =>
-      CURRENCIES.filter(
-        (c) =>
-          c.name.toLowerCase().includes(search.toLowerCase()) ||
-          c.code.toLowerCase().includes(search.toLowerCase()),
-      ),
-    [search],
-  );
 
   return (
     <FormField
@@ -88,112 +70,22 @@ export function CurrencySelector() {
       name="currency"
       render={({ field }) => {
         const selected = CURRENCIES.find((c) => c.code === field.value);
-
-        const trigger = (
-          <button
-            type="button"
-            className="w-full flex items-center justify-between p-3 rounded-[10px] border border-input hover:bg-accent/50 transition-colors"
-          >
-            <span className="text-sm font-medium">
-              {selected
-                ? `${selected.name} (${selected.code})`
-                : "Select currency"}
-            </span>
-            <ChevronDownIcon
-              className={cn(
-                "size-4 text-muted-foreground transition-transform",
-                open && "rotate-180",
-              )}
-            />
-          </button>
-        );
-
-        const currencyList = (
-          <div className="py-2">
-            <div className="px-3 pb-2">
-              <div className="relative">
-                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search currencies..."
-                  className="h-9 rounded-lg pl-8 text-sm"
-                />
-              </div>
-            </div>
-            <div className="max-h-[280px] overflow-y-auto">
-              {filtered.map((currency) => (
-                <button
-                  key={currency.code}
-                  type="button"
-                  onClick={() => {
-                    field.onChange(currency.code);
-                    setOpen(false);
-                    setSearch("");
-                  }}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-4 py-2.5 hover:bg-accent transition-colors text-left",
-                    field.value === currency.code && "bg-primary/5",
-                  )}
-                >
-                  <span className="text-base font-medium w-8">
-                    {currency.symbol}
-                  </span>
-                  <div className="flex-1">
-                    <span className="text-sm font-medium">{currency.code}</span>
-                    <span className="text-xs text-muted-foreground ml-2">
-                      {currency.name}
-                    </span>
-                  </div>
-                  {field.value === currency.code && (
-                    <CheckIcon className="size-4 text-primary shrink-0" />
-                  )}
-                </button>
-              ))}
-              {filtered.length === 0 && (
-                <p className="text-xs text-muted-foreground text-center py-4">
-                  No currencies found
-                </p>
-              )}
-            </div>
-          </div>
-        );
-
-        if (isDesktop) {
-          return (
-            <FormItem>
-              <FormLabel>Currency</FormLabel>
-              <Popover.Root open={open} onOpenChange={setOpen}>
-                <Popover.Trigger asChild>{trigger}</Popover.Trigger>
-                <Popover.Portal>
-                  <Popover.Content
-                    className="z-50 w-[320px] rounded-2xl bg-card shadow-xl overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
-                    sideOffset={8}
-                    align="start"
-                  >
-                    {currencyList}
-                  </Popover.Content>
-                </Popover.Portal>
-              </Popover.Root>
-              <FormMessage />
-            </FormItem>
-          );
-        }
-
         return (
           <FormItem>
             <FormLabel>Currency</FormLabel>
-            <div onClick={() => setOpen(true)}>{trigger}</div>
-            <BottomSheet
-              open={open}
-              onClose={() => {
-                setOpen(false);
-                setSearch("");
-              }}
-              title="Select Currency"
-            >
-              {currencyList}
-            </BottomSheet>
+            <CurrencyPicker value={field.value} onChange={field.onChange}>
+              <button
+                type="button"
+                className="group w-full flex items-center justify-between p-3 rounded-[10px] border border-input hover:bg-accent/50 transition-colors"
+              >
+                <span className="text-sm font-medium">
+                  {selected
+                    ? `${selected.name} (${selected.code})`
+                    : "Select currency"}
+                </span>
+                <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+              </button>
+            </CurrencyPicker>
             <FormMessage />
           </FormItem>
         );

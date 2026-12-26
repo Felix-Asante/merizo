@@ -3,7 +3,7 @@ import { withAuthenticatedUser } from "@/lib/auth/server";
 import { expenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
 import { groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { buildGroupSheet, type SheetEntry } from "@/utils/expense/group-sheet";
-import { getCurrencyDecimals } from "@/utils/money";
+import { describeOriginal, getCurrencyDecimals } from "@/utils/money";
 import writeExcelFile from "write-excel-file/node";
 import { assertGroupMembers } from "./guards";
 import { addDueExpenses } from "./recurring";
@@ -41,6 +41,16 @@ export async function getGroupSpreadsheet(groupId: string) {
         paidTo: null,
         note: e.note,
         shares: shares.get(e.id) ?? new Map(),
+        original: e.originalCurrency
+          ? describeOriginal(
+              {
+                amount: Number(e.originalAmount),
+                currency: e.originalCurrency,
+                rate: Number(e.exchangeRate),
+              },
+              group.currency,
+            )
+          : undefined,
       })),
       ...payments.map((p) => ({
         type: "Payment" as const,

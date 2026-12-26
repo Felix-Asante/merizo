@@ -94,7 +94,7 @@ export async function updateExpense(
         await assertOpenPeriod(groupRepo, groupId, before.periodId);
         const beforeSplits = await expenseRepo.getSplits(expenseId);
 
-        const { me, body, row, splits, splitRows } = await prepareExpense(
+        const { me, body, amount, row, splits, splitRows } = await prepareExpense(
           groupRepo,
           groupId,
           user.id,
@@ -117,7 +117,7 @@ export async function updateExpense(
           },
           {
             title: body.title,
-            amount: body.amount,
+            amount,
             date: body.date,
             note: row.note,
             category: row.category,
@@ -213,6 +213,13 @@ export async function getExpenseDetails(
         memberId: s.memberId,
         amount: Number(s.amount),
       })),
+      original: expense.originalCurrency
+        ? {
+            amount: Number(expense.originalAmount),
+            currency: expense.originalCurrency,
+            rate: Number(expense.exchangeRate),
+          }
+        : null,
       isClosed: expense.periodStatus === "finalized",
       canManage: allowed,
       addedById: creatorId,
@@ -238,7 +245,10 @@ export async function getExpenseFormData(
 ): Promise<ExpenseFormData | null> {
   return withAuthenticatedUser(async (user) => {
     const me = await assertGroupMembers(groupRepo, groupId, user.id);
-    const allMembers = await groupRepo.getGroupMembers(groupId);
+    const [allMembers, rates] = await Promise.all([
+      groupRepo.getGroupMembers(groupId),
+      expenseRepo.getLastRates(groupId),
+    ]);
     const pick = (keep: (id: string) => boolean) =>
       allMembers
         .filter((m) => !m.leftAt || keep(m.id))
@@ -249,6 +259,7 @@ export async function getExpenseFormData(
         groupId,
         currentMemberId: me.id,
         members: pick(() => false),
+        rates,
         expense: null,
       };
     }
@@ -282,11 +293,16 @@ export async function getExpenseFormData(
         (id) =>
           id === expense.paidByUserId || splits.some((s) => s.memberId === id),
       ),
+      rates,
       expense: {
         id: expense.id,
         values: {
           title: expense.title,
-          amount: Number(expense.amount),
+          amount: Number(expense.originalAmount ?? expense.amount),
+          currency: expense.originalCurrency,
+          exchangeRate: expense.exchangeRate
+            ? Number(expense.exchangeRate)
+            : null,
           date: toDateString(expense.expenseDate),
           note: expense.note ?? "",
           category: expense.category ?? undefined,
@@ -304,7 +320,7 @@ export async function getExpenseFormData(
                         ? s.percentage
                         : splitMethod === "shares"
                           ? s.shares
-                          : s.amount,
+                          : (s.originalAmount ?? s.amount),
                     ),
                   ]),
                 ),

@@ -4,6 +4,7 @@ import { expenseSchema } from "@/validation/expense-validation";
 import {
   calculateSplits,
   distributeEvenly,
+  getGroupAmounts,
   normalizeSplitsToTotal,
 } from "./split-calculator";
 
@@ -94,4 +95,49 @@ test("shares split the amount in proportion and lose nothing", () => {
       expense({ splitMethod: "shares", customSplits: shares }),
     ).success,
   );
+});
+
+test("amounts in another currency add up in the group's", () => {
+  const values = {
+    amount: 100,
+    participantIds: ["a", "b", "c"],
+    splitMethod: "equal" as const,
+    customSplits: {},
+  };
+  for (const [exchangeRate, decimals] of [[10.8537, 2], [0.0061, 2], [163.27, 0]]) {
+    const { amount, splits } = getGroupAmounts({ ...values, exchangeRate }, decimals);
+    const units = splits.map((s) => Math.round(s.amount * 10 ** decimals));
+    assert.equal(units.reduce((a, b) => a + b, 0), Math.round(amount * 10 ** decimals));
+  }
+  assert.deepEqual(
+    getGroupAmounts(
+      {
+        ...values,
+        amount: 40,
+        participantIds: ["a", "b"],
+        splitMethod: "exact",
+        customSplits: { a: 30, b: 10 },
+        exchangeRate: 10.85,
+      },
+      2,
+    ),
+    {
+      amount: 434,
+      splits: [
+        { memberId: "a", amount: 325.5 },
+        { memberId: "b", amount: 108.5 },
+      ],
+    },
+  );
+  assert.equal(getGroupAmounts(values, 2).amount, 100);
+});
+
+test("another currency needs a rate", () => {
+  const isValid = (over: object) =>
+    expenseSchema.safeParse(expense(over)).success;
+  assert.ok(isValid({ currency: "EUR", exchangeRate: 10.85 }));
+  assert.ok(isValid({ currency: null, exchangeRate: null }));
+  assert.ok(!isValid({ currency: "EUR" }));
+  assert.ok(!isValid({ currency: "EUR", exchangeRate: 0 }));
+  assert.ok(!isValid({ currency: "XXX", exchangeRate: 2 }));
 });

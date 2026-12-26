@@ -6,7 +6,7 @@ import { Receipt } from "@/ui/shared/receipt";
 import { cn } from "@/ui/utils";
 import { formatDate } from "@/utils/activity-log";
 import { REPEAT_TEXT } from "@/utils/expense/recurrence";
-import { formatMoney } from "@/utils/money";
+import { describeOriginal, formatMoney } from "@/utils/money";
 import { LockIcon, PencilIcon, RepeatIcon } from "lucide-react";
 import Link from "next/link";
 import { DeleteExpenseButton } from "./delete-expense-button";
@@ -52,6 +52,11 @@ export function ExpenseDetailsPage({
           date={expense.date}
           category={expense.category}
           total={money(amount)}
+          original={
+            expense.original
+              ? describeOriginal(expense.original, expense.currency)
+              : undefined
+          }
           paidBy={`Paid by ${isPayer ? "you" : getName(paidById)}`}
           lines={splits.map((s) => ({
             id: s.memberId,

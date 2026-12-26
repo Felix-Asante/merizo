@@ -1,4 +1,5 @@
 import { CURRENCIES } from "@/config/constants";
+import type { OriginalAmount } from "@/types/expenses";
 
 export function getCurrencyDecimals(currency?: string) {
   return CURRENCIES.find((c) => c.code === currency)?.decimals ?? 2;
@@ -10,7 +11,8 @@ export function getCurrencyDecimals(currency?: string) {
  */
 export function cleanAmountInput(text: string, decimals = 2) {
   const clean = text.replace(",", ".");
-  const pattern = decimals === 0 ? /^\d*$/ : /^\d*\.?\d{0,2}$/;
+  const pattern =
+    decimals === 0 ? /^\d*$/ : new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`);
   return pattern.test(clean) ? clean : null;
 }
 
@@ -24,3 +26,9 @@ export function formatMoney(amount: number, currency?: string): string {
     maximumFractionDigits: 2,
   }).format(amount);
 }
+
+/** "€40.00 (1 EUR = 10.85 MAD)" */
+export const describeOriginal = (
+  { amount, currency, rate }: OriginalAmount,
+  groupCurrency?: string,
+) => `${formatMoney(amount, currency)} (1 ${currency} = ${rate} ${groupCurrency})`;

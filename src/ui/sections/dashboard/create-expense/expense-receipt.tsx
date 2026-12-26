@@ -5,8 +5,9 @@ import type { ExpenseMember } from "@/types/expenses";
 import { Receipt } from "@/ui/shared/receipt";
 import {
   calculateSplits,
-  normalizeSplitsToTotal,
+  getGroupAmounts,
 } from "@/utils/expense/split-calculator";
+import { describeOriginal } from "@/utils/money";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
 import { useFormContext } from "react-hook-form";
 
@@ -21,8 +22,7 @@ export function ExpenseReceipt({
   currentMemberId,
 }: ExpenseReceiptProps) {
   const { watch } = useFormContext<ExpenseFormValues>();
-  const { format, decimals } = useCurrency();
-  const [title, amount, date, note, paidById, participantIds, method, custom, category] =
+  const [title, amount, date, note, paidById, participantIds, method, custom, category, currency, exchangeRate] =
     watch([
       "title",
       "amount",
@@ -33,23 +33,48 @@ export function ExpenseReceipt({
       "splitMethod",
       "customSplits",
       "category",
+      "currency",
+      "exchangeRate",
     ]);
+  const group = useCurrency();
+  // Stays in the other currency until there's a rate
+  const { format, decimals } = useCurrency(exchangeRate ? null : currency);
 
   const getName = (id: string) =>
     members.find((m) => m.id === id)?.name ?? "someone";
-  const splits = calculateSplits(amount, participantIds, method, custom);
+  const converted = getGroupAmounts(
+    {
+      amount,
+      participantIds,
+      splitMethod: method,
+      customSplits: custom,
+      exchangeRate,
+    },
+    decimals,
+  );
   // Exact amounts show as typed, so a split that doesn't add up stays visible
   const shares =
     method === "exact"
-      ? splits
-      : normalizeSplitsToTotal(splits, amount, decimals);
+      ? calculateSplits(amount, participantIds, method, custom).map((s) => ({
+          ...s,
+          amount: s.amount * (exchangeRate || 1),
+        }))
+      : converted.splits;
 
   return (
     <Receipt
       title={title.trim() || "New expense"}
       date={date}
       category={category}
-      total={format(amount)}
+      total={format(converted.amount)}
+      original={
+        currency && exchangeRate
+          ? describeOriginal(
+              { amount, currency, rate: exchangeRate },
+              group.code,
+            )
+          : undefined
+      }
       paidBy={`Paid by ${paidById === currentMemberId ? "you" : getName(paidById)}`}
       lines={(amount > 0
         ? shares

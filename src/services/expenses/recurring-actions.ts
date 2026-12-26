@@ -2,17 +2,18 @@
 
 import { withAuthenticatedUser } from "@/lib/auth/server";
 import { ActivityLogRepo } from "@/lib/db/pg/drizzle/activity-log-repo";
+import { expenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
 import { GroupRepo, groupRepo } from "@/lib/db/pg/drizzle/group-repo";
-import { RecurringRepo, recurringRepo } from "@/lib/db/pg/drizzle/recurring-repo";
+import {
+  RecurringRepo,
+  recurringRepo,
+} from "@/lib/db/pg/drizzle/recurring-repo";
 import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
 import { Logger } from "@/lib/logger";
 import type { ExpenseBody, ExpenseFormData } from "@/types/expenses";
 import { getUserErrorMessage, UserError } from "@/utils/errors/user-error";
 import { diffExpense } from "@/utils/expense/diff-expense";
-import {
-  calculateSplits,
-  normalizeSplitsToTotal,
-} from "@/utils/expense/split-calculator";
+import { getGroupAmounts } from "@/utils/expense/split-calculator";
 import { isGroupAdmin } from "@/utils/group/permissions";
 import { getCurrencyDecimals } from "@/utils/money";
 import { revalidatePath } from "next/cache";
@@ -32,18 +33,6 @@ function canManage(
   return recurring.createdById === me.id || (hasLeft && isGroupAdmin(me.role));
 }
 
-function getSplits(
-  values: Omit<ExpenseBody, "date" | "category">,
-  decimals: number,
-) {
-  const { amount, participantIds, splitMethod, customSplits } = values;
-  return normalizeSplitsToTotal(
-    calculateSplits(amount, participantIds, splitMethod, customSplits),
-    amount,
-    decimals,
-  );
-}
-
 export async function getRecurringExpenses(groupId: string) {
   return withAuthenticatedUser(async (user) => {
     const me = await assertGroupMembers(groupRepo, groupId, user.id);
@@ -58,23 +47,26 @@ export async function getRecurringExpenses(groupId: string) {
 
     return {
       currency: group.currency,
-      items: recurring.map((r) => ({
-        myShare:
-          getSplits(r.values, getCurrencyDecimals(group.currency)).find(
-            (s) => s.memberId === me.id,
-          )?.amount ?? 0,
-        people: r.values.participantIds.map(getName),
-        id: r.id,
-        title: r.values.title,
-        amount: r.values.amount,
-        frequency: r.frequency,
-        nextDate: r.nextDate,
-        isPaused: !!r.pausedAt,
-        payer: getName(r.values.paidById),
-        isPaidByMe: r.values.paidById === me.id,
-        addedBy: getName(r.createdById),
-        canManage: canManage(r, members, me),
-      })),
+      items: recurring.map((r) => {
+        const { amount, splits } = getGroupAmounts(
+          r.values,
+          getCurrencyDecimals(group.currency),
+        );
+        return {
+          myShare: splits.find((s) => s.memberId === me.id)?.amount ?? 0,
+          people: r.values.participantIds.map(getName),
+          id: r.id,
+          title: r.values.title,
+          amount,
+          frequency: r.frequency,
+          nextDate: r.nextDate,
+          isPaused: !!r.pausedAt,
+          payer: getName(r.values.paidById),
+          isPaidByMe: r.values.paidById === me.id,
+          addedBy: getName(r.createdById),
+          canManage: canManage(r, members, me),
+        };
+      }),
     };
   });
 }
@@ -88,9 +80,10 @@ export async function getRecurringFormData(
     const me = await assertGroupMembers(groupRepo, groupId, user.id);
     // First, so the next date in the form is still ahead
     await addDueExpenses(groupId);
-    const [list, allMembers] = await Promise.all([
+    const [list, allMembers, rates] = await Promise.all([
       recurringRepo.list(groupId),
       groupRepo.getGroupMembers(groupId),
+      expenseRepo.getLastRates(groupId),
     ]);
     const recurring = list.find((r) => r.id === recurringId);
     if (!recurring || !canManage(recurring, allMembers, me)) return null;
@@ -102,7 +95,12 @@ export async function getRecurringFormData(
     return {
       groupId,
       currentMemberId: me.id,
-      members: members.map((m) => ({ id: m.id, userId: m.userId, name: m.name })),
+      members: members.map((m) => ({
+        id: m.id,
+        userId: m.userId,
+        name: m.name,
+      })),
+      rates,
       expense: {
         id: recurringId,
         isRecurring: true,
@@ -160,13 +158,13 @@ export async function updateRecurringExpense(
             date: before.nextDate,
             note: before.values.note ?? null,
             category: before.values.category ?? null,
-            splits: getSplits(before.values, decimals),
+            ...getGroupAmounts(before.values, decimals),
           },
           {
             ...values,
             date,
             note: values.note ?? null,
-            splits: getSplits(values, decimals),
+            ...getGroupAmounts(values, decimals),
           },
         );
         if (repeat !== before.frequency) {

@@ -1,4 +1,4 @@
-import { CATEGORIES } from "@/config/constants";
+import { CATEGORIES, CURRENCIES } from "@/config/constants";
 import { REPEAT_FREQUENCIES } from "@/utils/expense/recurrence";
 import { z } from "zod";
 import { INPUT_REQUIRED_INVALID_ERROR_MESSAGE } from "./validation-helpers";
@@ -15,6 +15,15 @@ export const expenseSchema = z
       .number(INPUT_REQUIRED_INVALID_ERROR_MESSAGE)
       .positive("Amount must be greater than 0")
       .multipleOf(0.01, "Use at most 2 decimals"),
+    currency: z
+      .string()
+      .refine((code) => CURRENCIES.some((c) => c.code === code))
+      .nullish(),
+    exchangeRate: z
+      .number()
+      .positive("Enter the exchange rate")
+      .max(1_000_000, "This rate is too high")
+      .nullish(),
     date: z.iso.date("Date is required"),
     note: z.string().optional(),
     paidById: z
@@ -33,6 +42,14 @@ export const expenseSchema = z
     ),
   })
   .superRefine((data, ctx) => {
+    if (data.currency && !data.exchangeRate) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Enter the exchange rate",
+        path: ["exchangeRate"],
+      });
+    }
+
     if (data.splitMethod === "exact") {
       const sum = data.participantIds.reduce(
         (acc, id) => acc + (data.customSplits[id] ?? 0),

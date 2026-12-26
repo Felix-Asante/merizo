@@ -24,6 +24,8 @@ interface ReceiptProps {
   date?: string;
   category?: CategoryId | null;
   total: string;
+  /** What was paid in another currency. */
+  original?: string;
   paidBy: string;
   lines: {
     id: string;
@@ -44,6 +46,7 @@ export function Receipt({
   date,
   category,
   total,
+  original,
   paidBy,
   lines,
   note,
@@ -76,6 +79,9 @@ export function Receipt({
           {total}
         </p>
       </div>
+      {original && (
+        <p className="mt-1 text-sm font-medium break-words">{original}</p>
+      )}
       <p className="mt-1 text-sm text-ink/70">{paidBy}</p>
 
       {shares.length > 0 && (

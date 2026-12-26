@@ -18,8 +18,20 @@ export type Expense = {
 
 export type SplitType = "percentage" | "equal" | "custom";
 
-export type ExpenseBody = {
+/** What was paid in another currency than the group's. */
+export type OriginalAmount = {
   amount: number;
+  currency: string;
+  /** What 1 of that currency is worth in the group's. */
+  rate: number;
+};
+
+export type ExpenseBody = {
+  /** In the currency below, or else the group's. */
+  amount: number;
+  currency?: string | null;
+  /** What 1 of that currency is worth in the group's. */
+  exchangeRate?: number | null;
   title: string;
   date: string;
   note?: string;
@@ -37,6 +49,8 @@ export type ExpenseFormData = {
   groupId: string;
   currentMemberId: string;
   members: ExpenseMember[];
+  /** The last exchange rate the group used for each currency. */
+  rates: Record<string, number>;
   expense: {
     id: string;
     /** The id and values are of a repeating expense, and the date is its next. */
@@ -55,6 +69,7 @@ export type ExpenseDetails = {
   paidById: string;
   category: CategoryId | null;
   splits: SplitResult[];
+  original: OriginalAmount | null;
   isClosed: boolean;
   canManage: boolean;
   addedById: string;

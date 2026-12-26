@@ -12,6 +12,8 @@ export type SheetEntry = {
   note: string | null;
   /** By member id. */
   shares: Map<string, number>;
+  /** Like "€40.00 (1 EUR = 10.85 MAD)", when paid in another currency. */
+  original?: string;
 };
 
 const MAX_WIDTH = 45;
@@ -75,6 +77,14 @@ export function buildGroupSheet(
       isMoney: true,
       cell: (e: SheetEntry) => money(e.shares.get(m.id)),
     })),
+    ...(entries.some((e) => e.original)
+      ? [
+          {
+            header: "Original amount",
+            cell: (e: SheetEntry) => text(e.original ?? null),
+          },
+        ]
+      : []),
     { header: "Note", cell: (e) => text(e.note) },
   ];
 

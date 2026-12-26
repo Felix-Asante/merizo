@@ -77,7 +77,12 @@ export const expense = pgTable("expense", {
     .notNull()
     // No cascade: removing a member must not erase shared history
     .references(() => member.id),
+  // Always in the group's currency
   amount: numeric("amount").notNull(),
+  // What was typed, when it was paid in another currency
+  originalAmount: numeric("original_amount"),
+  originalCurrency: text("original_currency"),
+  exchangeRate: numeric("exchange_rate"),
   splitType: splitType("split_type").default("equal").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   expenseDate: timestamp("expense_date").notNull(),
@@ -100,6 +105,8 @@ export const expenseSplit = pgTable("expense_split", {
     .notNull()
     .references(() => member.id),
   amount: numeric("amount").notNull(),
+  // What was typed, for exact amounts in another currency
+  originalAmount: numeric("original_amount"),
   percentage: numeric("percentage"),
   // How many shares this person takes, when split by shares
   shares: integer("shares"),
