@@ -90,6 +90,27 @@ export class ExpenseRepo {
       .where(eq(expenseSplit.expenseId, expenseId));
   }
 
+  async listExpenses(groupId: string) {
+    return this.db
+      .select()
+      .from(expense)
+      .where(
+        and(eq(expense.organizationId, groupId), isNull(expense.deletedAt)),
+      )
+      .orderBy(expense.expenseDate, expense.createdAt);
+  }
+
+  /** The splits of every expense in the group. */
+  async listSplits(groupId: string) {
+    return this.db
+      .select(getTableColumns(expenseSplit))
+      .from(expenseSplit)
+      .innerJoin(expense, eq(expense.id, expenseSplit.expenseId))
+      .where(
+        and(eq(expense.organizationId, groupId), isNull(expense.deletedAt)),
+      );
+  }
+
   async update(expenseId: string, values: Partial<ExpenseInsertSchema>) {
     await this.db.update(expense).set(values).where(eq(expense.id, expenseId));
   }

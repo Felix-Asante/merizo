@@ -1,8 +1,10 @@
 "use client";
 
 import type { ManageGroupData } from "@/services/groups/manage-actions";
+import { buttonVariants } from "@/ui/base/button";
 import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { isGroupAdmin } from "@/utils/group/permissions";
+import { DownloadIcon } from "lucide-react";
 import { GroupDetailsForm } from "./group-details-form";
 import { GroupExit } from "./group-exit";
 import { InviteSection } from "./invite-section";
@@ -34,6 +36,20 @@ export function ManageGroup({ data }: { data: ManageGroupData }) {
       {isAdmin && (
         <GroupDetailsForm group={group} canChangeCurrency={canChangeCurrency} />
       )}
+      <SettingsRow
+        title="Download your data"
+        text="Every expense and payment, with each person's share. Opens in Excel, Numbers or Google Sheets."
+      >
+        {/* Not a Link, because this is a file and not a page */}
+        <a
+          href="/group/export"
+          download
+          className={buttonVariants({ variant: "outline" })}
+        >
+          <DownloadIcon className="size-4" />
+          Download spreadsheet
+        </a>
+      </SettingsRow>
       <GroupExit group={group} me={me} members={members} />
     </div>
   );
