@@ -14,7 +14,7 @@ const OPTIONS: { value: RepeatFrequency | "never"; label: string }[] = [
   { value: "yearly", label: "Yearly" },
 ];
 
-export function RepeatSection() {
+export function RepeatSection({ isRecurring }: { isRecurring: boolean }) {
   const { watch, setValue } = useFormContext<ExpenseFormValues>();
   const [repeat, date] = watch(["repeat", "date"]);
   const today = getToday();
@@ -23,7 +23,8 @@ export function RepeatSection() {
     <section>
       <h2 className="text-sm font-medium mb-3">Repeat</h2>
       <Tab
-        options={OPTIONS}
+        // Stopping it is done from the list
+        options={isRecurring ? OPTIONS.slice(1) : OPTIONS}
         value={repeat ?? "never"}
         onChange={(value) =>
           setValue("repeat", value === "never" ? null : value)
@@ -32,9 +33,9 @@ export function RepeatSection() {
       />
       {repeat && date && (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Added again by itself on{" "}
-          {formatDate(getNextDate(date, repeat, date > today ? date : today))},
-          and so on until you stop it
+          {isRecurring
+            ? "This changes what is added from now on. Expenses it already added stay the same."
+            : `Added again by itself on ${formatDate(getNextDate(date, repeat, date > today ? date : today))}, and so on until you stop it`}
         </p>
       )}
     </section>

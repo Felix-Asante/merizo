@@ -27,6 +27,8 @@ interface ExpenseOptionsProps {
   defaultOpen: boolean;
   /** Only a new expense can start repeating. */
   canRepeat: boolean;
+  /** Editing what repeats, not one of the expenses it added. */
+  isRecurring: boolean;
 }
 
 /** Sums up who paid and how it's split in a line that opens the full options. */
@@ -35,6 +37,7 @@ export function ExpenseOptions({
   currentMemberId,
   defaultOpen,
   canRepeat,
+  isRecurring,
 }: ExpenseOptionsProps) {
   const { watch, formState } = useFormContext<ExpenseFormValues>();
   const { format, decimals } = useCurrency();
@@ -83,7 +86,7 @@ export function ExpenseOptions({
             between <strong>{people}</strong>
           </span>
           <span className="block text-sm text-muted-foreground mt-1">
-            {date && formatDate(date)}
+            {date && `${isRecurring ? "Next on " : ""}${formatDate(date)}`}
             {repeat && `, repeats ${REPEAT_TEXT[repeat]}`}
             {method === "equal" && amount > 0 && count > 1 && (
               <>
@@ -112,10 +115,12 @@ export function ExpenseOptions({
           </div>
           <SplitMethodSection members={members} />
           <div className="grid grid-cols-2 gap-4">
-            <FormInput name="date" label="Date" type="date" />
+            <FormInput name="date"
+              label={isRecurring ? "Next date" : "Date"}
+              type="date" />
             <FormInput name="note" label="Note" placeholder="Optional" />
           </div>
-          {canRepeat && <RepeatSection />}
+          {canRepeat && <RepeatSection isRecurring={isRecurring} />}
         </div>
       )}
     </section>

@@ -11,7 +11,8 @@ export type ExpenseChange = {
     | "split"
     | "name"
     | "type"
-    | "currency";
+    | "currency"
+    | "repeat";
   /** Member ids for paidBy, YYYY-MM-DD for date. Left out for split. */
   from?: string | number | null;
   to?: string | number | null;
@@ -21,6 +22,7 @@ export type ActivityLogAction =
   | "expense_added"
   | "expense_edited"
   | "expense_deleted"
+  | "recurring_edited"
   | "recurring_stopped"
   | "settlement_recorded"
   | "settlement_undone"

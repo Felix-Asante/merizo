@@ -36,7 +36,7 @@ export function ExpenseReceipt({
     ]);
 
   const getName = (id: string) =>
-    members.find((m) => m.id === id)?.name ?? "Unknown";
+    members.find((m) => m.id === id)?.name ?? "someone";
   const splits = calculateSplits(amount, participantIds, method, custom);
   // Exact amounts show as typed, so a split that doesn't add up stays visible
   const shares =

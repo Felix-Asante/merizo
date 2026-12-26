@@ -1,7 +1,7 @@
 import { getCategoryLabel } from "@/config/constants";
 import { formatPeriodLabel } from "@/lib/settlement-engine";
 import type { ActivityLogEntry, ExpenseChange } from "@/types/activity-log";
-import { REPEAT_TEXT } from "./expense/recurrence";
+import { REPEAT_TEXT, type RepeatFrequency } from "./expense/recurrence";
 import { formatMoney } from "./money";
 
 export function formatDate(date: Date | string) {
@@ -38,6 +38,7 @@ const LABELS: Record<ExpenseChange["field"], string> = {
   name: "Name",
   type: "Type",
   currency: "Currency",
+  repeat: "Repeats",
 };
 
 export function describeLogEntry(
@@ -57,6 +58,7 @@ export function describeLogEntry(
     if (field === "amount") return formatMoney(Number(value), currency);
     if (field === "date") return formatDate(String(value));
     if (field === "paidBy") return name(String(value));
+    if (field === "repeat") return REPEAT_TEXT[value as RepeatFrequency];
     if (field === "category") return getCategoryLabel(String(value));
     return String(value);
   };
@@ -65,6 +67,7 @@ export function describeLogEntry(
     expense_added: data.isAutomatic
       ? `"${data.title}" was added automatically for ${money}`
       : `${actor} added "${data.title}" for ${money}${data.repeat ? `, repeating ${REPEAT_TEXT[data.repeat]}` : ""}`,
+    recurring_edited: `${actor} edited the recurring expense "${data.title}"`,
     recurring_stopped: `${actor} stopped "${data.title}" from repeating`,
     expense_edited: `${actor} edited "${data.title}"`,
     expense_deleted: `${actor} deleted "${data.title}" for ${money}`,

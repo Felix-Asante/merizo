@@ -81,7 +81,13 @@ export class RecurringRepo {
     values: Partial<
       Pick<
         typeof recurringExpense.$inferInsert,
-        "nextDate" | "pausedAt" | "stoppedAt"
+        | "createdById"
+        | "values"
+        | "frequency"
+        | "startDate"
+        | "nextDate"
+        | "pausedAt"
+        | "stoppedAt"
       >
     >,
   ) {

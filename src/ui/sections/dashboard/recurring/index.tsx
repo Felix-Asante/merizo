@@ -80,8 +80,9 @@ export function RecurringList({ groupId, data }: RecurringListProps) {
 
               {item.isPaused ? (
                 <p className="mt-4 text-sm text-negative text-pretty">
-                  Paused, because someone in it has left the group. Stop it and
-                  add it again with the right people.
+                  Paused, because someone in it has left the group.
+                  {item.canManage &&
+                    " Edit it to choose the right people and start it again."}
                 </p>
               ) : (
                 item.nextDate <= getToday() && (
@@ -102,14 +103,23 @@ export function RecurringList({ groupId, data }: RecurringListProps) {
                   {item.people.length === 1
                     ? `For ${item.people[0]}`
                     : `Split between ${item.people.length}`}
-                  {!item.canStop && `, added by ${item.addedBy}`}
+                  {!item.canManage && `, added by ${item.addedBy}`}
                 </p>
-                {item.canStop && (
-                  <StopRecurringButton
-                    groupId={groupId}
-                    recurringId={item.id}
-                    title={item.title}
-                  />
+                {item.canManage && (
+                  <div className="flex">
+                    <StopRecurringButton
+                      groupId={groupId}
+                      recurringId={item.id}
+                      title={item.title}
+                    />
+                    <Link
+                      href={`/recurring/${item.id}/edit`}
+                      aria-label={`Edit ${item.title}`}
+                      className={buttonVariants({ variant: "ghost", size: "sm" })}
+                    >
+                      Edit
+                    </Link>
+                  </div>
                 )}
               </div>
             </li>

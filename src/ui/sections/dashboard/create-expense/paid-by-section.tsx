@@ -35,7 +35,7 @@ export function PaidBySection(props: PaidBySectionProps) {
   );
 
   const handleSelect = (id: string) => {
-    setValue("paidById", id);
+    setValue("paidById", id, { shouldValidate: true });
     setOpen(false);
     setSearch("");
   };
@@ -96,7 +96,11 @@ export function PaidBySection(props: PaidBySectionProps) {
     >
       <UserAvatar name={payer?.name ?? ""} size="sm" />
       <span className="flex-1 text-sm font-semibold text-left truncate">
-        {payer?.userId === currentUser?.id ? "You" : payer?.name}
+        {!payer
+          ? "Choose who paid"
+          : payer.userId === currentUser?.id
+            ? "You"
+            : payer.name}
       </span>
       <ChevronDownIcon
         className={cn(

@@ -17,6 +17,7 @@ import type { ExpenseFormData } from "@/types/expenses";
 import { useCurrency } from "@/hooks/use-currency";
 import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { createExpense, updateExpense } from "@/services/expenses/expense-actions";
+import { updateRecurringExpense } from "@/services/expenses/recurring-actions";
 import { Logger } from "@/lib/logger";
 import { distributeEvenly } from "@/utils/expense/split-calculator";
 import { getToday } from "@/utils/date";
@@ -56,6 +57,7 @@ interface ExpenseFormProps {
 
 export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
   const { groupId, currentMemberId, members, expense } = data;
+  const isRecurring = !!expense?.isRecurring;
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
   const { decimals } = useCurrency();
@@ -120,7 +122,11 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
   const handleSubmit = async (values: ExpenseFormValues) => {
     try {
       const { error } = expense
-        ? await updateExpense(groupId, expense.id, values)
+        ? await (isRecurring ? updateRecurringExpense : updateExpense)(
+            groupId,
+            expense.id,
+            values,
+          )
         : await createExpense(groupId, values);
       if (error) {
         toast.error(error);
@@ -129,11 +135,19 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
 
       if (!expense) saveLastChoices(groupId, values);
       setIsSuccess(true);
-      toast.success(expense ? "Expense updated" : "Expense added");
+      toast.success(
+        isRecurring
+          ? "Recurring expense updated"
+          : expense
+            ? "Expense updated"
+            : "Expense added",
+      );
       setTimeout(
         () =>
           expense
-            ? router.replace(`/expenses/${expense.id}`)
+            ? router.replace(
+                isRecurring ? "/recurring" : `/expenses/${expense.id}`,
+              )
             : router.push("/activity"),
         1000,
       );
@@ -145,7 +159,16 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
 
   return (
     <div className="max-w-3xl xl:max-w-5xl mx-auto">
-      <PageNavbar title={expense ? "Edit expense" : "Add expense"} hasBack />
+      <PageNavbar
+        title={
+          isRecurring
+            ? "Edit recurring expense"
+            : expense
+              ? "Edit expense"
+              : "Add expense"
+        }
+        hasBack
+      />
 
       <Form {...form}>
         <form
@@ -158,7 +181,8 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
               members={members}
               currentMemberId={currentMemberId}
               defaultOpen={!!expense || !!defaultRepeat}
-              canRepeat={!expense}
+              canRepeat={!expense || isRecurring}
+              isRecurring={isRecurring}
             />
             <div className="hidden lg:block">
               <SubmitButton isEditing={!!expense} isSuccess={isSuccess} />

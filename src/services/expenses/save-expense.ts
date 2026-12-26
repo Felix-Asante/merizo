@@ -15,8 +15,8 @@ import { assertGroupMembers, assertOpenPeriod } from "./guards";
 
 export const toDateString = (date: Date) => date.toISOString().slice(0, 10);
 
-/** Validates the form values and works out the rows to save. */
-export async function prepareExpense(
+/** Validates the form values, whichever month they are for. */
+export async function validateExpense(
   groupRepo: GroupRepo,
   groupId: string,
   userId: string,
@@ -37,6 +37,25 @@ export async function prepareExpense(
   if (decimals === 0 && !Number.isInteger(body.amount)) {
     throw new UserError("Use a whole number for this currency.");
   }
+
+  return { me, body, decimals };
+}
+
+/** Validates the form values and works out the rows to save. */
+export async function prepareExpense(
+  groupRepo: GroupRepo,
+  groupId: string,
+  userId: string,
+  values: ExpenseBody,
+  existingMemberIds: string[] = [],
+) {
+  const { me, body, decimals } = await validateExpense(
+    groupRepo,
+    groupId,
+    userId,
+    values,
+    existingMemberIds,
+  );
 
   const expenseDate = new Date(body.date);
   const period = await groupRepo.getOrCreateMonthlyPeriod(

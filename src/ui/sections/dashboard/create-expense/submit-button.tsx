@@ -11,10 +11,11 @@ interface SubmitButtonProps {
 
 export function SubmitButton({ isSuccess, isEditing }: SubmitButtonProps) {
   const { formState, watch } = useFormContext<ExpenseFormValues>();
-  const [amount, title, category, participantIds] = watch([
+  const [amount, title, category, paidById, participantIds] = watch([
     "amount",
     "title",
     "category",
+    "paidById",
     "participantIds",
   ]);
   const isSaving = formState.isSubmitting || isSuccess;
@@ -25,9 +26,11 @@ export function SubmitButton({ isSuccess, isEditing }: SubmitButtonProps) {
         ? "Add a title"
         : !category
           ? "Choose a category"
-          : participantIds.length === 0
-            ? "Choose who shares this"
-            : "Check the split";
+          : !paidById
+            ? "Choose who paid"
+            : participantIds.length === 0
+              ? "Choose who shares this"
+              : "Check the split";
 
   return (
     <div className="sticky bottom-16 lg:static -mx-4 px-4 py-3 lg:m-0 lg:p-0 bg-background border-t lg:border-0 z-10 flex flex-col lg:flex-row-reverse lg:justify-end lg:items-center gap-2 lg:gap-4">

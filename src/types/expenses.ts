@@ -39,6 +39,8 @@ export type ExpenseFormData = {
   members: ExpenseMember[];
   expense: {
     id: string;
+    /** The id and values are of a repeating expense, and the date is its next. */
+    isRecurring?: boolean;
     /** Older expenses can be without a category. */
     values: Omit<ExpenseBody, "category"> & { category?: CategoryId };
   } | null;
