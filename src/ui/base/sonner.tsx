@@ -50,7 +50,7 @@ const Toaster = (props: ToasterProps) => (
         error: "bg-[oklch(0.28_0.065_25)]! ring-destructive/40!",
         content: "flex-1 min-w-0",
         title: "text-base font-semibold leading-snug text-pretty break-words",
-        description: "mt-0.5 text-sm text-foreground/75 truncate",
+        description: "mt-0.5 text-sm text-foreground/75 line-clamp-2 break-words",
         actionButton:
           "shrink-0 h-10 px-4 rounded-[10px] bg-foreground text-ink text-sm font-semibold cursor-pointer hover:bg-foreground/85 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
       },

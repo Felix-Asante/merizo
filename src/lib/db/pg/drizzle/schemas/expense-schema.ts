@@ -135,6 +135,8 @@ export const settlements = pgTable("settlements", {
     .references(() => monthlyPeriods.id, { onDelete: "cascade" }),
   note: text("note"),
   settledOn: date("settled_on"),
+  // When the receiver said the money arrived. It counts before that too
+  confirmedAt: timestamp("confirmed_at"),
   // Same as for expenses
   deletedAt: timestamp("deleted_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

@@ -18,7 +18,9 @@ export function useSettle(groupId: string) {
     }
 
     toast.success("Payment recorded", {
-      description: format(values.amount),
+      description: data.isConfirmed
+        ? format(values.amount)
+        : `${format(values.amount)}, waiting to be confirmed`,
       duration: 8000,
       action: {
         label: "Undo",

@@ -1,4 +1,9 @@
-import type { PeriodBalance, SettlementPeriod } from "@/types/settlement";
+import type {
+  PaymentToConfirm,
+  PeriodBalance,
+  SettlementPeriod,
+  SettlementRecord,
+} from "@/types/settlement";
 
 const MONTH_NAMES = [
   "January",
@@ -153,6 +158,32 @@ export function allocatePayment(
     left -= cents;
   }
   return result;
+}
+
+/** Joins the months of a payment again, so the receiver answers it once. */
+export function getPaymentsToConfirm(
+  settlements: SettlementRecord[],
+  memberId: string,
+): PaymentToConfirm[] {
+  const payments = new Map<string, PaymentToConfirm>();
+  for (const s of settlements) {
+    if (s.toMemberId !== memberId || s.isConfirmed || s.periodStatus !== "open") {
+      continue;
+    }
+    // The months of one payment are saved with the same time
+    const key = `${s.fromMemberId}>${s.createdAt}`;
+    const payment = payments.get(key) ?? {
+      settlementIds: [],
+      fromMemberId: s.fromMemberId,
+      amount: 0,
+      note: s.note,
+      date: s.settledOn ?? s.createdAt.slice(0, 10),
+    };
+    payment.settlementIds.push(s.settlementId);
+    payment.amount = (toCents(payment.amount) + toCents(s.amount)) / 100;
+    payments.set(key, payment);
+  }
+  return [...payments.values()];
 }
 
 function getTotals(balances: PeriodBalance[]) {

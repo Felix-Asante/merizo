@@ -1,6 +1,6 @@
 import type { DbClientOrTransaction } from "@/lib/db/pg";
 import db from "@/lib/db/pg";
-import type { PeriodBalance } from "@/types/settlement";
+import type { PeriodBalance, SettlementRecord } from "@/types/settlement";
 import {
   expense,
   expenseSplit,
@@ -201,8 +201,12 @@ export class ExpenseRepo {
     }));
   }
 
-  async getSettlementHistory(groupId: string) {
-    return this.db
+  async getSettlementHistory(
+    groupId: string,
+    /** Only what this member still has to confirm. */
+    receiverId?: string,
+  ): Promise<SettlementRecord[]> {
+    const rows = await this.db
       .select({
         id: settlementItems.id,
         settlementId: settlementItems.settlementId,
@@ -215,6 +219,7 @@ export class ExpenseRepo {
         periodMonth: monthlyPeriods.month,
         note: settlements.note,
         settledOn: settlements.settledOn,
+        confirmedAt: settlements.confirmedAt,
         createdAt: settlements.createdAt,
       })
       .from(settlementItems)
@@ -224,9 +229,39 @@ export class ExpenseRepo {
         and(
           eq(monthlyPeriods.organizationId, groupId),
           isNull(settlements.deletedAt),
+          ...(receiverId
+            ? [
+                eq(settlementItems.toMemberId, receiverId),
+                isNull(settlements.confirmedAt),
+                eq(monthlyPeriods.status, "open"),
+              ]
+            : []),
         ),
       )
       .orderBy(desc(settlements.createdAt));
+
+    return rows.map(({ confirmedAt, ...row }) => ({
+      ...row,
+      amount: Number(row.amount),
+      isConfirmed: confirmedAt !== null,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  /** Returns false if it was already confirmed or is gone. */
+  async confirmSettlement(settlementId: string) {
+    const confirmed = await this.db
+      .update(settlements)
+      .set({ confirmedAt: new Date() })
+      .where(
+        and(
+          eq(settlements.id, settlementId),
+          isNull(settlements.deletedAt),
+          isNull(settlements.confirmedAt),
+        ),
+      )
+      .returning({ id: settlements.id });
+    return confirmed.length > 0;
   }
 
   async getSettlementItems(groupId: string, settlementId: string) {
@@ -234,6 +269,7 @@ export class ExpenseRepo {
       .select({
         ...getTableColumns(settlementItems),
         periodId: settlements.periodId,
+        confirmedAt: settlements.confirmedAt,
       })
       .from(settlementItems)
       .innerJoin(settlements, eq(settlements.id, settlementItems.settlementId))
@@ -266,7 +302,12 @@ export class ExpenseRepo {
       toMemberId: string;
       amount: string;
     }>,
-    details: { note?: string; settledOn: string },
+    details: {
+      note?: string;
+      settledOn: string;
+      createdAt: Date;
+      isConfirmed: boolean;
+    },
   ) {
     const [settlement] = await this.db
       .insert(settlements)
@@ -275,7 +316,8 @@ export class ExpenseRepo {
         periodId,
         note: details.note || null,
         settledOn: details.settledOn,
-        createdAt: new Date(),
+        confirmedAt: details.isConfirmed ? details.createdAt : null,
+        createdAt: details.createdAt,
       })
       .returning();
 

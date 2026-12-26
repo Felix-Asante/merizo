@@ -7,7 +7,7 @@ import { formatDate } from "@/utils/activity-log";
 import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDownIcon, ArrowRightIcon } from "lucide-react";
+import { ChevronDownIcon, ArrowRightIcon, HourglassIcon } from "lucide-react";
 import { cn } from "@/ui/utils";
 import { UserAvatar } from "@/ui/shared/avatar";
 import { formatPeriodLabel } from "@/lib/settlement-engine";
@@ -40,6 +40,11 @@ export function SettlementHistory({
     (isAdmin ||
       !!getMember(record.fromMemberId)?.isCurrentUser ||
       !!getMember(record.toMemberId)?.isCurrentUser);
+
+  const isWaiting = (record: SettlementRecord) =>
+    !record.isConfirmed &&
+    record.periodStatus === "open" &&
+    !getMember(record.toMemberId)?.hasLeft;
 
   if (settlements.length === 0) return null;
 
@@ -107,6 +112,14 @@ export function SettlementHistory({
                         {formatDate(record.settledOn ?? record.createdAt)}
                       </span>
                     </div>
+                    {isWaiting(record) && (
+                      <p className="flex items-center gap-1 text-xs text-amber-300 mt-1">
+                        <HourglassIcon className="size-3 shrink-0" />
+                        {getMember(record.toMemberId)?.isCurrentUser
+                          ? "Waiting for you to confirm"
+                          : `Waiting for ${getName(record.toMemberId)} to confirm`}
+                      </p>
+                    )}
                     {record.note && (
                       <p className="text-xs text-muted-foreground mt-1 break-words">
                         {record.note}

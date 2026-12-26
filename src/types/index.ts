@@ -1,6 +1,6 @@
 import type { CombinedSuggestion, UserBalance } from "@/lib/settlement-engine";
 import type { ActivityItem } from "./expenses";
-import type { SettleMember } from "./settlement";
+import type { PaymentToConfirm, SettleMember } from "./settlement";
 
 export type CurrencyOption = {
   code: string;
@@ -33,6 +33,7 @@ export type DashboardData = {
   /** Names of everyone still in the group, starting with the current member. */
   people: string[];
   activities: ActivityItem[];
+  paymentsToConfirm: PaymentToConfirm[];
   /** People waiting to join. Always empty for members who aren't admins. */
   joinRequests: {
     userId: string;

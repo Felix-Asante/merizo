@@ -34,7 +34,18 @@ export type SettlementRecord = {
   note: string | null;
   /** YYYY-MM-DD, null for settlements recorded before dates were stored. */
   settledOn: string | null;
+  isConfirmed: boolean;
   createdAt: string;
+};
+
+/** A payment the current member has to confirm, over one or more months. */
+export type PaymentToConfirm = {
+  settlementIds: string[];
+  fromMemberId: string;
+  amount: number;
+  note: string | null;
+  /** YYYY-MM-DD */
+  date: string;
 };
 
 export type SettlementPageData = {

@@ -56,7 +56,7 @@ async function runForUser<T>(
 export async function recordSettlement(
   groupId: string,
   values: ManualSettlementFormValues,
-): ActionResult<{ settlementIds: string[] }> {
+): ActionResult<{ settlementIds: string[]; isConfirmed: boolean }> {
   return runForUser("record settlement", async (userId, repos) => {
     const body = manualSettlementSchema.parse(values);
     const me = await assertGroupMembers(
@@ -75,6 +75,9 @@ export async function recordSettlement(
         ? await allocateAcrossMonths(repos, groupId, body)
         : [{ periodId: body.periodId, amount: body.amount }];
 
+    // Whoever got the money doesn't have to confirm their own payment
+    const isConfirmed = me.id === body.toId;
+    const createdAt = new Date();
     const settlementIds: string[] = [];
     for (const part of parts) {
       const period = await assertOpenPeriod(
@@ -91,7 +94,7 @@ export async function recordSettlement(
             amount: part.amount.toString(),
           },
         ],
-        { note: body.note, settledOn: body.date },
+        { note: body.note, settledOn: body.date, createdAt, isConfirmed },
       );
       settlementIds.push(settlement.id);
       await repos.log.add(groupId, me.id, {
@@ -105,7 +108,7 @@ export async function recordSettlement(
         },
       });
     }
-    return { settlementIds };
+    return { settlementIds, isConfirmed };
   });
 }
 
@@ -166,6 +169,50 @@ export async function undoSettlement(
           },
         });
       }
+    }
+  });
+}
+
+/** The receiver says if the money arrived. If not, the payment is removed. */
+export async function answerPayment(
+  groupId: string,
+  settlementIds: string[],
+  received: boolean,
+): ActionResult<void> {
+  return runForUser("answer payment", async (userId, repos) => {
+    const me = await assertGroupMembers(repos.groups, groupId, userId);
+    for (const settlementId of settlementIds) {
+      const [item] = await repos.expenses.getSettlementItems(
+        groupId,
+        settlementId,
+      );
+      if (!item) throw new UserError("This payment was already removed.");
+      if (item.toMemberId !== me.id) {
+        throw new UserError("Only the person who was paid can confirm this.");
+      }
+      if (item.confirmedAt) {
+        throw new UserError("You already confirmed this payment.");
+      }
+      const period = await assertOpenPeriod(
+        repos.groups,
+        groupId,
+        item.periodId,
+      );
+      const saved = received
+        ? await repos.expenses.confirmSettlement(settlementId)
+        : await repos.expenses.softDeleteSettlement(settlementId);
+      if (!saved) throw new UserError("This payment was already answered.");
+
+      await repos.log.add(groupId, me.id, {
+        action: received ? "settlement_confirmed" : "settlement_declined",
+        data: {
+          amount: Number(item.amount),
+          fromMemberId: item.fromMemberId,
+          toMemberId: item.toMemberId,
+          year: period.year,
+          month: period.month,
+        },
+      });
     }
   });
 }

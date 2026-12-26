@@ -6,6 +6,7 @@ import {
   ALL_MONTHS,
   combineSuggestions,
   computeUserBalance,
+  getPaymentsToConfirm,
   getPeriodLabel,
   getSettlementProgress,
   type CombinedSuggestion,
@@ -15,6 +16,7 @@ import type { SettlementPageData } from "@/types/settlement";
 import { Button, buttonVariants } from "@/ui/base/button";
 import { PlusIcon } from "lucide-react";
 import { BalanceCard } from "@/ui/shared/balance-card";
+import { PaymentRequests } from "@/ui/shared/payment-requests";
 import { SettledCard } from "@/ui/shared/settled-card";
 import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { getToday } from "@/utils/date";
@@ -115,6 +117,11 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
       <PageNavbar title="Settle up" />
 
       <div className="space-y-6">
+        <PaymentRequests
+          groupId={groupId}
+          payments={getPaymentsToConfirm(settlements, currentUserMemberId)}
+          members={members}
+        />
         <PeriodSelector
           periods={periods}
           balances={balances}

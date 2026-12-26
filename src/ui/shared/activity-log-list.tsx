@@ -3,6 +3,7 @@ import { cn } from "@/ui/utils";
 import { describeLogEntry, formatDate } from "@/utils/activity-log";
 import {
   BanIcon,
+  CheckIcon,
   CrownIcon,
   HandCoinsIcon,
   LinkIcon,
@@ -17,6 +18,7 @@ import {
   Undo2Icon,
   UserMinusIcon,
   UserPlusIcon,
+  XIcon,
   type LucideIcon,
 } from "lucide-react";
 import { UserAvatar } from "./avatar";
@@ -29,6 +31,8 @@ const ICONS: Record<ActivityLogAction, LucideIcon> = {
   recurring_stopped: BanIcon,
   settlement_recorded: HandCoinsIcon,
   settlement_undone: Undo2Icon,
+  settlement_confirmed: CheckIcon,
+  settlement_declined: XIcon,
   month_closed: LockIcon,
   month_reopened: LockOpenIcon,
   member_joined: UserPlusIcon,
@@ -45,6 +49,7 @@ const ICONS: Record<ActivityLogAction, LucideIcon> = {
 const REMOVALS: ActivityLogAction[] = [
   "expense_deleted",
   "settlement_undone",
+  "settlement_declined",
   "member_removed",
   "group_deleted",
 ];

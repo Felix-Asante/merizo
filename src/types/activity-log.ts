@@ -26,6 +26,8 @@ export type ActivityLogAction =
   | "recurring_stopped"
   | "settlement_recorded"
   | "settlement_undone"
+  | "settlement_confirmed"
+  | "settlement_declined"
   | "month_closed"
   | "month_reopened"
   | "member_joined"

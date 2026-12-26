@@ -344,11 +344,7 @@ export async function getSettlementSuggestions(
         periods: periods.filter((p) => p.status === "open"),
         closedPeriods: periods.filter((p) => p.status === "finalized"),
         balances,
-        settlements: history.map((h) => ({
-          ...h,
-          amount: Number(h.amount),
-          createdAt: h.createdAt.toISOString(),
-        })),
+        settlements: history,
       };
     });
 

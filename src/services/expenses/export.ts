@@ -44,10 +44,10 @@ export async function getGroupSpreadsheet(groupId: string) {
       })),
       ...payments.map((p) => ({
         type: "Payment" as const,
-        date: p.settledOn ?? toDateString(p.createdAt),
+        date: p.settledOn ?? toDateString(new Date(p.createdAt)),
         title: null,
         category: null,
-        amount: Number(p.amount),
+        amount: p.amount,
         paidBy: getName(p.fromMemberId),
         paidTo: getName(p.toMemberId),
         note: p.note,

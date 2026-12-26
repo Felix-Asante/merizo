@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { PeriodBalance } from "@/types/settlement";
+import type { PeriodBalance, SettlementRecord } from "@/types/settlement";
 import {
   allocatePayment,
   combineSuggestions,
   computeUserBalance,
   generateSuggestions,
+  getPaymentsToConfirm,
   getSettlementProgress,
   getSettlementStatus,
   isMonthOver,
@@ -105,4 +106,48 @@ test("months are combined per pair and paid oldest first", () => {
     { periodId: "jan", amount: 5.5 },
     { periodId: "feb", amount: 0.5 },
   ]);
+});
+
+test("a payment over several months is confirmed once", () => {
+  const record = (
+    id: string,
+    amount: number,
+    more: Partial<SettlementRecord> = {},
+  ): SettlementRecord => ({
+    id,
+    settlementId: id,
+    periodStatus: "open",
+    fromMemberId: "a",
+    toMemberId: "b",
+    amount,
+    periodId: "p",
+    periodYear: 2026,
+    periodMonth: 0,
+    note: null,
+    settledOn: "2026-02-01",
+    isConfirmed: false,
+    createdAt: "2026-02-01T10:00:00.000Z",
+    ...more,
+  });
+
+  const payments = getPaymentsToConfirm(
+    [
+      record("1", 0.1),
+      record("2", 0.2),
+      record("3", 5, { createdAt: "2026-02-01T10:00:01.000Z" }),
+      record("4", 5, { fromMemberId: "c" }),
+      record("5", 5, { isConfirmed: true }),
+      record("6", 5, { periodStatus: "finalized" }),
+      record("7", 5, { toMemberId: "c" }),
+    ],
+    "b",
+  );
+  assert.deepEqual(
+    payments.map((p) => [p.settlementIds, p.amount]),
+    [
+      [["1", "2"], 0.3],
+      [["3"], 5],
+      [["4"], 5],
+    ],
+  );
 });

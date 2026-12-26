@@ -77,6 +77,8 @@ export function describeLogEntry(
     expense_deleted: `${actor} deleted "${data.title}" for ${money}`,
     settlement_recorded: `${actor} recorded ${payment}`,
     settlement_undone: `${actor} undid ${payment}`,
+    settlement_confirmed: `${actor} confirmed ${payment}`,
+    settlement_declined: `${actor} didn't receive a ${money} payment from ${name(data.fromMemberId)} for ${month}, so it was removed`,
     month_closed: `${actor} closed ${month}`,
     month_reopened: `${actor} reopened ${month}`,
     member_joined:

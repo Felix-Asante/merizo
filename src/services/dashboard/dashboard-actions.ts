@@ -6,7 +6,11 @@ import { groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { membershipRepo } from "@/lib/db/pg/drizzle/membership-repo";
 import { isGroupAdmin } from "@/utils/group/permissions";
 import { Logger } from "@/lib/logger";
-import { combineSuggestions, computeUserBalance } from "@/lib/settlement-engine";
+import {
+  combineSuggestions,
+  computeUserBalance,
+  getPaymentsToConfirm,
+} from "@/lib/settlement-engine";
 import { addDueExpenses } from "@/services/expenses/recurring";
 import type { DashboardData } from "@/types";
 import { unstable_rethrow } from "next/navigation";
@@ -26,7 +30,8 @@ export async function getDashboardData(
       await addDueExpenses(groupId);
 
       const isAdmin = isGroupAdmin(activeMember.role);
-      const [balances, periods, members, recent, requests] = await Promise.all([
+      const [balances, periods, members, recent, requests, unconfirmed] =
+        await Promise.all([
         expenseRepo.getMemberBalances(groupId),
         groupRepo.getGroupPeriods(groupId),
         groupRepo.getGroupMembers(groupId),
@@ -35,6 +40,7 @@ export async function getDashboardData(
           orderBy: "created",
         }),
         isAdmin ? membershipRepo.listJoinRequests(groupId) : [],
+        expenseRepo.getSettlementHistory(groupId, activeMember.id),
       ]);
 
       return {
@@ -57,6 +63,7 @@ export async function getDashboardData(
         ],
         activities: recent.items,
         joinRequests: requests,
+        paymentsToConfirm: getPaymentsToConfirm(unconfirmed, activeMember.id),
         currentMemberId: activeMember.id,
         userName: user.name,
       };
