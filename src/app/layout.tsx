@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Familjen_Grotesk, Geist } from "next/font/google";
 import "./globals.css";
 import { AppConfig } from "../config/app-config";
+import { getAppUrl } from "../config/env";
 import { Toaster } from "@/ui/base/sonner";
 import { Providers } from "@/ui/shared/providers";
 
@@ -15,12 +16,16 @@ const familjen = Familjen_Grotesk({
   subsets: ["latin", "latin-ext"],
 });
 
+const appUrl = getAppUrl();
+
 export const metadata: Metadata = {
+  // Chat apps need the full address of the link preview image
+  metadataBase: appUrl ? new URL(appUrl) : undefined,
   title: AppConfig.title,
   description: AppConfig.description,
+  // Link previews use each page's own title and description. A page that sets
+  // openGraph itself loses the image next to this file
   openGraph: {
-    title: AppConfig.title,
-    description: AppConfig.description,
     siteName: AppConfig.name,
     locale: AppConfig.locale,
     type: "website",
