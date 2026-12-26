@@ -7,8 +7,8 @@ import { Button } from "@/ui/base/button";
 import { formatDate } from "@/utils/activity-log";
 import { useTransition } from "react";
 import { toast } from "sonner";
-import { UserAvatar } from "./avatar";
-import { ConfirmDialog } from "./confirm-dialog";
+import { UserAvatar } from "@/ui/shared/avatar";
+import { ConfirmDialog } from "@/ui/shared/confirm-dialog";
 
 interface PaymentRequestsProps {
   groupId: string;

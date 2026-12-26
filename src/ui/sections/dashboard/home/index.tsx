@@ -12,9 +12,9 @@ import {
   JOIN_REQUESTS_TEXT,
   JoinRequestList,
 } from "@/ui/shared/join-request-list";
-import { PaymentRequests } from "@/ui/shared/payment-requests";
 import { DebtList } from "./debt-list";
 import { GettingStarted } from "./getting-started";
+import { PaymentNotice } from "./payment-notice";
 import { QuickActions } from "./quick-actions";
 import { PendingRequests, type PendingRequest } from "./pending-requests";
 
@@ -55,11 +55,7 @@ export function DashboardHome({
 
       <PendingRequests requests={pendingRequests} />
 
-      <PaymentRequests
-        groupId={group.id}
-        payments={data.paymentsToConfirm}
-        members={data.members}
-      />
+      <PaymentNotice data={data} />
 
       {joinRequests.length > 0 && (
         <section className="rounded-2xl border border-primary/30 bg-card p-5">
