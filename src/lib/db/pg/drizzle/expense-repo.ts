@@ -9,6 +9,7 @@ import {
   settlements,
   settlementItems,
 } from "./schemas/expense-schema";
+import type { SpendingRow } from "@/utils/expense/spending";
 import type { InferInsertModel } from "drizzle-orm";
 import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 
@@ -104,6 +105,32 @@ export class ExpenseRepo {
     await this.db
       .delete(expenseSplit)
       .where(eq(expenseSplit.expenseId, expenseId));
+  }
+
+  /** What the group spent per month and category, over all time. */
+  async getSpendingRows(
+    groupId: string,
+    memberId: string,
+  ): Promise<SpendingRow[]> {
+    const { rows } = await this.db.execute<{
+      month: string;
+      category: SpendingRow["category"];
+      total: string;
+      mine: string;
+    }>(sql`
+      SELECT to_char(e.expense_date, 'YYYY-MM') AS month, e.category,
+        SUM(e.amount) AS total, COALESCE(SUM(s.amount), 0) AS mine
+      FROM ${expense} e
+      LEFT JOIN ${expenseSplit} s
+        ON s.expense_id = e.id AND s.member_id = ${memberId}
+      WHERE e.organization_id = ${groupId} AND e.deleted_at IS NULL
+      GROUP BY 1, 2
+    `);
+    return rows.map((r) => ({
+      ...r,
+      total: Number(r.total),
+      mine: Number(r.mine),
+    }));
   }
 
   /** What each member is up or down in every open period of the group. */

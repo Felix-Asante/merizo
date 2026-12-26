@@ -48,8 +48,9 @@ export default async function ActivityRoute({
           aria-label="More activity"
           className="flex gap-4 text-sm text-muted-foreground [&>a]:transition-colors [&>a:hover]:text-foreground"
         >
+          <Link href="/spending">Spending</Link>
           <Link href="/recurring">Recurring</Link>
-          <Link href="/history">Change history</Link>
+          <Link href="/history">History</Link>
         </nav>
       </PageNavbar>
 

@@ -1,3 +1,4 @@
+import type { CategoryId } from "@/config/constants";
 import type { SplitMethod, SplitResult } from ".";
 import type { ActivityLogEntry } from "./activity-log";
 import type { RepeatFrequency } from "@/utils/expense/recurrence";
@@ -27,6 +28,7 @@ export type ExpenseBody = {
   participantIds: string[];
   customSplits: Record<string, number>;
   repeat?: RepeatFrequency | null;
+  category: CategoryId;
 };
 
 export type ExpenseMember = { id: string; userId: string; name: string };
@@ -35,7 +37,11 @@ export type ExpenseFormData = {
   groupId: string;
   currentMemberId: string;
   members: ExpenseMember[];
-  expense: { id: string; values: ExpenseBody } | null;
+  expense: {
+    id: string;
+    /** Older expenses can be without a category. */
+    values: Omit<ExpenseBody, "category"> & { category?: CategoryId };
+  } | null;
 };
 
 export type ExpenseDetails = {
@@ -45,6 +51,7 @@ export type ExpenseDetails = {
   amount: number;
   date: string;
   paidById: string;
+  category: CategoryId | null;
   splits: SplitResult[];
   isClosed: boolean;
   canManage: boolean;

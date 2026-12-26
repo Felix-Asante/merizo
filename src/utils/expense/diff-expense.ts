@@ -6,6 +6,7 @@ type ComparableExpense = {
   amount: number;
   date: string;
   note: string | null;
+  category: string | null;
   paidById: string;
   splits: SplitResult[];
 };
@@ -33,6 +34,7 @@ export function diffExpense(
   compare("amount", before.amount, after.amount);
   compare("date", before.date, after.date);
   compare("note", before.note, after.note);
+  compare("category", before.category, after.category);
   compare("paidBy", before.paidById, after.paidById);
   if (splitKey(before.splits) !== splitKey(after.splits)) {
     changes.push({ field: "split" });

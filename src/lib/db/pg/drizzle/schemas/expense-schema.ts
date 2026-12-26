@@ -1,3 +1,4 @@
+import type { CategoryId } from "@/config/constants";
 import type { ExpenseBody } from "@/types/expenses";
 import type { RepeatFrequency } from "@/utils/expense/recurrence";
 import {
@@ -40,7 +41,11 @@ export const recurringExpense = pgTable(
       .references(() => member.id),
     // The form values, checked again every time an expense is added
     values: jsonb("values")
-      .$type<Omit<ExpenseBody, "date" | "repeat">>()
+      .$type<
+        Omit<ExpenseBody, "date" | "repeat" | "category"> & {
+          category?: CategoryId | null;
+        }
+      >()
       .notNull(),
     frequency: text("frequency").$type<RepeatFrequency>().notNull(),
     startDate: date("start_date").notNull(),
@@ -62,6 +67,8 @@ export const expense = pgTable("expense", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
   note: text("note"),
+  // Required for new expenses. Null on those from before categories
+  category: text("category").$type<CategoryId>(),
   organizationId: text("organization_id")
     .notNull()
     .references(() => group.id, { onDelete: "cascade" }),

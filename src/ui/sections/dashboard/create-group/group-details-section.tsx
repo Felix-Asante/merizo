@@ -1,7 +1,7 @@
 "use client";
 
 import { getGroupTypeIcon } from "@/config/group-type-icons";
-import { createElement, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { SearchIcon, ChevronDownIcon, CheckIcon } from "lucide-react";
 import { Popover } from "radix-ui";
@@ -9,6 +9,7 @@ import { cn } from "@/ui/utils";
 import { Input } from "@/ui/base/input";
 import { FormField, FormItem, FormLabel, FormMessage } from "@/ui/base/form";
 import FormInput from "@/ui/shared/inputs/form-input";
+import { ChoiceChip } from "@/ui/shared/choice-chip";
 import { BottomSheet } from "@/ui/shared/bottom-sheet";
 import { useMediaQuery } from "@/ui/hooks/use-media-query";
 import type { GroupDetailsValues } from "@/validation/group-validation";
@@ -46,10 +47,11 @@ export function GroupTypeSelector() {
       </label>
       <div className="flex flex-wrap gap-2">
         {GROUP_TYPES.map((type) => (
-          <button
+          <ChoiceChip
             key={type.value}
-            type="button"
-            aria-pressed={selectedType === type.value}
+            icon={getGroupTypeIcon(type.value)}
+            label={type.label}
+            isSelected={selectedType === type.value}
             onClick={() =>
               setValue(
                 "type",
@@ -57,16 +59,7 @@ export function GroupTypeSelector() {
                 { shouldDirty: true },
               )
             }
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-sm font-medium transition-colors whitespace-nowrap border",
-              selectedType === type.value
-                ? "bg-foreground border-foreground text-background"
-                : "border-input text-muted-foreground hover:bg-accent hover:text-foreground",
-            )}
-          >
-            {createElement(getGroupTypeIcon(type.value), { className: "size-4" })}
-            <span>{type.label}</span>
-          </button>
+          />
         ))}
       </div>
     </div>

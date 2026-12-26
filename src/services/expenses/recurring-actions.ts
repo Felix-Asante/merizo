@@ -31,7 +31,7 @@ function canStop(
 }
 
 function getShare(
-  values: Omit<ExpenseBody, "date">,
+  values: Omit<ExpenseBody, "date" | "category">,
   memberId: string,
   currency: string,
 ) {

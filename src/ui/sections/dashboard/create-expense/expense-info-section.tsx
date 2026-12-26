@@ -1,5 +1,8 @@
 "use client";
 
+import { getCategoryIcon } from "@/config/category-icons";
+import { CATEGORIES } from "@/config/constants";
+import { ChoiceChip } from "@/ui/shared/choice-chip";
 import { cleanAmountInput } from "@/utils/money";
 import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
@@ -13,14 +16,40 @@ export function ExpenseInfoSection() {
     <section className="space-y-8">
       <AmountInput />
 
-      <div className="space-y-3">
-        <FormInput
-          name="title"
-          label="Title"
-          placeholder="What was this expense for?"
-        />
-      </div>
+      <FormInput
+        name="title"
+        label="Title"
+        placeholder="What was this expense for?"
+      />
+
+      <CategorySelector />
     </section>
+  );
+}
+
+function CategorySelector() {
+  const { watch, setValue } = useFormContext<ExpenseFormValues>();
+  const selected = watch("category");
+
+  return (
+    <fieldset className="min-w-0">
+      <legend className="text-sm font-medium mb-3">
+        Category
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {CATEGORIES.map(({ value, label }) => (
+          <ChoiceChip
+            key={value}
+            icon={getCategoryIcon(value)}
+            label={label}
+            isSelected={selected === value}
+            onClick={() =>
+              setValue("category", value, { shouldValidate: true })
+            }
+          />
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

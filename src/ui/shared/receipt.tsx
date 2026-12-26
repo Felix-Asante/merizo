@@ -1,5 +1,6 @@
 "use client";
 
+import { getCategoryLabel, type CategoryId } from "@/config/constants";
 import { cn } from "@/ui/utils";
 import { formatDate } from "@/utils/activity-log";
 import type { CSSProperties } from "react";
@@ -21,6 +22,7 @@ interface ReceiptProps {
   title: string;
   /** YYYY-MM-DD */
   date?: string;
+  category?: CategoryId | null;
   total: string;
   paidBy: string;
   lines: {
@@ -40,6 +42,7 @@ interface ReceiptProps {
 export function Receipt({
   title,
   date,
+  category,
   total,
   paidBy,
   lines,
@@ -57,7 +60,12 @@ export function Receipt({
       )}
     >
       <h2 className="text-2xl font-medium break-words text-balance">{title}</h2>
-      {date && <p className="mt-1 text-sm text-ink/70">{formatDate(date)}</p>}
+      {date && (
+        <p className="mt-1 text-sm text-ink/70">
+          {formatDate(date)}
+          {category && ` · ${getCategoryLabel(category)}`}
+        </p>
+      )}
 
       <div className="@container mt-5">
         <p

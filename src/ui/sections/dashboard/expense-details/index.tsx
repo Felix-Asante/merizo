@@ -50,6 +50,7 @@ export function ExpenseDetailsPage({
         <Receipt
           title={expense.title}
           date={expense.date}
+          category={expense.category}
           total={money(amount)}
           paidBy={`Paid by ${isPayer ? "you" : getName(paidById)}`}
           lines={splits.map((s) => ({

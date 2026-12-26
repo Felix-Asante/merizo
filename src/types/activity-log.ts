@@ -6,6 +6,7 @@ export type ExpenseChange = {
     | "amount"
     | "date"
     | "note"
+    | "category"
     | "paidBy"
     | "split"
     | "name"

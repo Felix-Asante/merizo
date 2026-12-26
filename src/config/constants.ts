@@ -22,3 +22,20 @@ export const GROUP_TYPES: GroupTypeOption[] = [
   { value: "friends", label: "Friends" },
   { value: "other", label: "Other" },
 ];
+
+export const CATEGORIES = [
+  { value: "food", label: "Food & drink" },
+  { value: "groceries", label: "Groceries" },
+  { value: "housing", label: "Housing" },
+  { value: "bills", label: "Bills" },
+  { value: "transport", label: "Transport" },
+  { value: "travel", label: "Travel" },
+  { value: "fun", label: "Fun" },
+  { value: "shopping", label: "Shopping" },
+  { value: "other", label: "Other" },
+] as const;
+
+export type CategoryId = (typeof CATEGORIES)[number]["value"];
+
+export const getCategoryLabel = (id: string | null) =>
+  CATEGORIES.find((c) => c.value === id)?.label ?? "No category";

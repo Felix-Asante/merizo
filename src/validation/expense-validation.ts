@@ -1,3 +1,4 @@
+import { CATEGORIES } from "@/config/constants";
 import { REPEAT_FREQUENCIES } from "@/utils/expense/recurrence";
 import { z } from "zod";
 import { INPUT_REQUIRED_INVALID_ERROR_MESSAGE } from "./validation-helpers";
@@ -24,6 +25,10 @@ export const expenseSchema = z
     splitMethod: z.enum(["equal", "exact", "percentage"]),
     customSplits: z.record(z.string(), z.number().min(0)),
     repeat: z.enum(REPEAT_FREQUENCIES).nullish(),
+    category: z.enum(
+      CATEGORIES.map((c) => c.value),
+      "Choose a category",
+    ),
   })
   .superRefine((data, ctx) => {
     if (data.splitMethod === "exact") {

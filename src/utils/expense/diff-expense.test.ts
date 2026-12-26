@@ -8,6 +8,7 @@ const base = {
   amount: 10,
   date: "2026-01-31",
   note: null,
+  category: null,
   paidById: "a",
   splits: [
     { memberId: "a", amount: 5 },
@@ -26,6 +27,7 @@ test("changes are listed and readable", () => {
   const changes = diffExpense(base, {
     ...base,
     amount: 12,
+    category: "food",
     paidById: "b",
     splits: [{ memberId: "a", amount: 12 }],
   });
@@ -43,6 +45,7 @@ test("changes are listed and readable", () => {
   assert.equal(text, 'Ann edited "Food"');
   assert.deepEqual(lines, [
     "Amount: $10.00 → $12.00",
+    "Category: none → Food & drink",
     "Paid by: Ann → Bo",
     "Split changed",
   ]);

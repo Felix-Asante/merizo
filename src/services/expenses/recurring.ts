@@ -89,7 +89,8 @@ export async function addDueExpenses(groupId: string) {
               tx,
               groupId,
               creator?.userId ?? "",
-              { ...values, date },
+              // Those set up before categories don't have one
+              { ...values, date, category: values.category ?? "other" },
               id,
               { isAutomatic: true },
             );

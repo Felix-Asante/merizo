@@ -1,3 +1,4 @@
+import { getCategoryLabel } from "@/config/constants";
 import { formatPeriodLabel } from "@/lib/settlement-engine";
 import type { ActivityLogEntry, ExpenseChange } from "@/types/activity-log";
 import { REPEAT_TEXT } from "./expense/recurrence";
@@ -31,6 +32,7 @@ const LABELS: Record<ExpenseChange["field"], string> = {
   amount: "Amount",
   date: "Date",
   note: "Note",
+  category: "Category",
   paidBy: "Paid by",
   split: "Split",
   name: "Name",
@@ -55,6 +57,7 @@ export function describeLogEntry(
     if (field === "amount") return formatMoney(Number(value), currency);
     if (field === "date") return formatDate(String(value));
     if (field === "paidBy") return name(String(value));
+    if (field === "category") return getCategoryLabel(String(value));
     return String(value);
   };
 

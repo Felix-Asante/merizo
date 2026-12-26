@@ -11,6 +11,7 @@ const ids = ["a", "b", "c", "d", "e", "f", "g"];
 
 const expense = (over: object) => ({
   title: "Rent",
+  category: "food",
   amount: 100,
   date: "2026-01-31",
   paidById: "a",

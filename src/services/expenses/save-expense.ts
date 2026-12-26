@@ -68,6 +68,7 @@ export async function prepareExpense(
       expenseDate,
       periodId: period.id,
       note: body.note || null,
+      category: body.category,
       splitType: body.splitMethod,
     },
     splitRows: (expenseId: string) =>

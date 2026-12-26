@@ -22,7 +22,7 @@ export function ExpenseReceipt({
 }: ExpenseReceiptProps) {
   const { watch } = useFormContext<ExpenseFormValues>();
   const { format, decimals } = useCurrency();
-  const [title, amount, date, note, paidById, participantIds, method, custom] =
+  const [title, amount, date, note, paidById, participantIds, method, custom, category] =
     watch([
       "title",
       "amount",
@@ -32,6 +32,7 @@ export function ExpenseReceipt({
       "participantIds",
       "splitMethod",
       "customSplits",
+      "category",
     ]);
 
   const getName = (id: string) =>
@@ -47,6 +48,7 @@ export function ExpenseReceipt({
     <Receipt
       title={title.trim() || "New expense"}
       date={date}
+      category={category}
       total={format(amount)}
       paidBy={`Paid by ${paidById === currentMemberId ? "you" : getName(paidById)}`}
       lines={(amount > 0
