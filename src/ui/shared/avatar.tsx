@@ -51,3 +51,39 @@ export function UserAvatar({ name, size = "md", className }: UserAvatarProps) {
     </div>
   );
 }
+
+const MAX_IN_GROUP = 3;
+
+/** The first few people, then "+2" for the rest. */
+export function AvatarGroup({
+  names,
+  className,
+}: {
+  names: string[];
+  /** The ring color, which matches what's behind it. */
+  className?: string;
+}) {
+  const extra = names.length - MAX_IN_GROUP;
+  return (
+    <div aria-hidden className="flex -space-x-1 shrink-0">
+      {names.slice(0, MAX_IN_GROUP).map((name, i) => (
+        <UserAvatar
+          key={i}
+          name={name}
+          size="sm"
+          className={cn("ring-2", className)}
+        />
+      ))}
+      {extra > 0 && (
+        <span
+          className={cn(
+            "flex items-center justify-center size-8 rounded-lg bg-secondary text-xs font-medium tabular-nums ring-2",
+            className,
+          )}
+        >
+          +{extra}
+        </span>
+      )}
+    </div>
+  );
+}

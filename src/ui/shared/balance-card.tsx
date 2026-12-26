@@ -2,8 +2,11 @@
 
 import { useCurrency } from "@/hooks/use-currency";
 import type { UserBalance } from "@/lib/settlement-engine";
+import { buttonVariants } from "@/ui/base/button";
 import { cn } from "@/ui/utils";
+import Link from "next/link";
 import type { CSSProperties } from "react";
+import { AvatarGroup } from "./avatar";
 import { BillIllustration } from "./bill-illustration";
 
 interface BalanceCardProps {
@@ -18,6 +21,8 @@ interface BalanceCardProps {
   period?: string;
   /** How much of the group's debts is paid, in percent. */
   progress?: number;
+  /** On Home: shows who it's with, and a button to Settle up. */
+  isSummary?: boolean;
 }
 
 /** "Ana", "Ana and Bob" or "3 people" */
@@ -34,6 +39,7 @@ export function BalanceCard({
   people,
   period,
   progress = 0,
+  isSummary = false,
 }: BalanceCardProps) {
   const { format } = useCurrency();
   const { net, youOwe, youAreOwed } = balance;
@@ -85,9 +91,26 @@ export function BalanceCard({
         >
           {amount}
         </p>
-        <p className="mt-1 sm:text-lg text-foreground/80 max-w-[55%] text-pretty break-words">
-          {detail}
-        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 max-w-[55%]">
+          {/* Both ways, avatars wouldn't say who owes whom */}
+          {isSummary && !isSettled && !isBoth && (
+            <AvatarGroup names={others} className="ring-night" />
+          )}
+          <p className="min-w-0 sm:text-lg text-foreground/80 text-pretty break-words">
+            {detail}
+          </p>
+        </div>
+        {isSummary && !isSettled && (
+          <Link
+            href="/settle"
+            className={buttonVariants({
+              variant: youOwe > 0 ? "default" : "outline",
+              className: "mt-5",
+            })}
+          >
+            Settle up
+          </Link>
+        )}
         {progress > 0 && (
           <div className="mt-5 max-w-[50%] sm:max-w-64">
             <div aria-hidden className="h-2 rounded-full bg-foreground/15">

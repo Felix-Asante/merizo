@@ -12,7 +12,6 @@ import {
   JOIN_REQUESTS_TEXT,
   JoinRequestList,
 } from "@/ui/shared/join-request-list";
-import { DebtList } from "./debt-list";
 import { GettingStarted } from "./getting-started";
 import { PaymentNotice } from "./payment-notice";
 import { QuickActions } from "./quick-actions";
@@ -100,9 +99,8 @@ export function DashboardHome({
               people={people}
             />
           ) : (
-            <BalanceCard {...data} />
+            <BalanceCard {...data} isSummary />
           )}
-          <DebtList data={data} />
           <QuickActions onInvite={openInvite} />
           <section>
             <div className="flex items-center justify-between mb-3">
