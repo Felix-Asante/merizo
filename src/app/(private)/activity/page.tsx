@@ -44,14 +44,12 @@ export default async function ActivityRoute({
   return (
     <div className="max-w-3xl mx-auto">
       <PageNavbar title="Activity">
-        <nav
-          aria-label="More activity"
-          className="flex gap-4 text-sm text-muted-foreground [&>a]:transition-colors [&>a:hover]:text-foreground"
+        <Link
+          href="/history"
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
-          <Link href="/spending">Spending</Link>
-          <Link href="/recurring">Recurring</Link>
-          <Link href="/history">History</Link>
-        </nav>
+          Change history
+        </Link>
       </PageNavbar>
 
       <ActivityFilters

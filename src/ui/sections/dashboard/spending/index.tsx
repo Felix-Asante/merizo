@@ -22,7 +22,7 @@ export function Spending({
 
   return (
     <div className="max-w-3xl mx-auto">
-      <PageNavbar title="Spending" hasBack />
+      <PageNavbar title="Spending" hasBack="phone" />
 
       <div className="space-y-6">
         <section className="rounded-2xl bg-night p-5 sm:p-8">
@@ -46,9 +46,13 @@ export function Spending({
 
           {(earlier || later) && (
             <div className="mt-4 flex justify-between text-sm font-medium [&>a]:underline-offset-4 [&>a:hover]:underline">
-              {earlier && <Link href={monthLink(earlier)}>Earlier months</Link>}
+              {earlier && (
+                <Link href={monthLink(earlier)} replace>
+                  Earlier months
+                </Link>
+              )}
               {later && (
-                <Link href={monthLink(later)} className="ml-auto">
+                <Link href={monthLink(later)} replace className="ml-auto">
                   Latest months
                 </Link>
               )}
@@ -135,6 +139,8 @@ function MonthBars({
           <Link
             key={month}
             href={monthLink(month)}
+            // Going back leaves the page instead of stepping through months
+            replace
             scroll={false}
             aria-current={isSelected ? "page" : undefined}
             aria-label={`${formatMonth(month)}, ${money(total)}`}

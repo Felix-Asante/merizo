@@ -24,7 +24,7 @@ export function RecurringList({ groupId, data }: RecurringListProps) {
 
   return (
     <div className="max-w-3xl mx-auto">
-      <PageNavbar title="Recurring" hasBack>
+      <PageNavbar title="Recurring" hasBack="phone">
         {items.length > 0 && (
           <Link href={ADD_LINK} className={buttonVariants({ size: "sm" })}>
             Add

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/ui/utils";
 import { ArrowLeftIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -10,8 +11,11 @@ export function PageNavbar({
   children,
 }: {
   title: string;
-  /** For pages opened from another page, not from the main navigation. */
-  hasBack?: boolean;
+  /**
+   * For pages opened from another page, not from the main navigation.
+   * "phone" is for pages that only the sidebar links to.
+   */
+  hasBack?: boolean | "phone";
   /** Shown on the right. */
   children?: ReactNode;
 }) {
@@ -24,7 +28,10 @@ export function PageNavbar({
           type="button"
           aria-label="Go back"
           onClick={() => router.back()}
-          className="p-2 -ml-2 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+          className={cn(
+            "p-2 -ml-2 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors",
+            hasBack === "phone" && "lg:hidden",
+          )}
         >
           <ArrowLeftIcon className="size-5" />
         </button>

@@ -7,19 +7,24 @@ import { AppBrand } from "@/ui/shared/app-brand";
 import { UserAvatar } from "@/ui/shared/avatar";
 import { cn } from "@/ui/utils";
 import {
+  ChartColumnIcon,
   HandCoinsIcon,
   HouseIcon,
   PlusIcon,
   ReceiptTextIcon,
+  RepeatIcon,
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GroupSwitcher } from "./group-switcher";
+import { isInSection } from "./is-in-section";
 
 const navItems = [
   { href: "/", icon: HouseIcon, label: "Home" },
   { href: "/activity", icon: ReceiptTextIcon, label: "Activity" },
+  { href: "/spending", icon: ChartColumnIcon, label: "Spending" },
+  { href: "/recurring", icon: RepeatIcon, label: "Recurring" },
   { href: "/settle", icon: HandCoinsIcon, label: "Settle up" },
   { href: "/group", icon: UsersIcon, label: "Group" },
 ];
@@ -54,12 +59,18 @@ export function Sidebar({ groups, activeGroupId }: SidebarProps) {
 
           <nav className="space-y-1">
             {navItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = isInSection(
+                pathname,
+                // History is opened from Activity
+                item.href === "/activity" ? [item.href, "/history"] : [item.href],
+              );
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  aria-current={isActive ? "page" : undefined}
+                  aria-current={
+                    pathname === item.href ? "page" : isActive || undefined
+                  }
                   className={cn(
                     "flex items-center gap-3 h-11 px-3 rounded-[10px] text-base font-medium transition-colors",
                     isActive

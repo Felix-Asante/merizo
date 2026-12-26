@@ -78,11 +78,14 @@ export function DashboardHome({
       )}
 
       {activities.length === 0 ? (
-        <GettingStarted
-          groupName={group.name}
-          people={people}
-          onInvite={openInvite}
-        />
+        <>
+          <GettingStarted
+            groupName={group.name}
+            people={people}
+            onInvite={openInvite}
+          />
+          <QuickActions />
+        </>
       ) : (
         <>
           {debts.length === 0 ? (
