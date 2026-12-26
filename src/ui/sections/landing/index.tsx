@@ -45,7 +45,7 @@ const QUESTIONS = [
   {
     question: "What if someone gets an amount wrong?",
     answer:
-      "Whoever added the expense, or a group admin, can fix or delete it. Every change is listed in the group's history, with who made it.",
+      "Whoever added the expense can fix or delete it. Every change is listed in the group's history, with who made it.",
   },
 ];
 
