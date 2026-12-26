@@ -44,9 +44,9 @@ test("changes are listed and readable", () => {
   );
   assert.equal(text, 'Ann edited "Food"');
   assert.deepEqual(lines, [
-    "Amount: $10.00 → $12.00",
-    "Category: none → Food & drink",
-    "Paid by: Ann → Bo",
-    "Split changed",
+    { label: "Amount", from: "$10.00", to: "$12.00" },
+    { label: "Category", from: "none", to: "Food & drink" },
+    { label: "Paid by", from: "Ann", to: "Bo" },
+    { label: "Split changed" },
   ]);
 });

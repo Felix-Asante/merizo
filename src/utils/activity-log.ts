@@ -45,7 +45,11 @@ export function describeLogEntry(
   { action, data, actorId }: ActivityLogEntry,
   names: Map<string, string>,
   currency: string,
-): { text: string; changes: string[] } {
+): {
+  text: string;
+  /** From and to are left out for a change of the split. */
+  changes: { label: string; from?: string; to?: string }[];
+} {
   const name = (id?: string) => names.get(id ?? "") ?? "Someone";
   const actor = name(actorId);
   const person = name(data.memberId);
@@ -91,8 +95,12 @@ export function describeLogEntry(
 
   const changes = (data.changes ?? []).map((c) =>
     c.field === "split"
-      ? "Split changed"
-      : `${LABELS[c.field]}: ${show(c.field, c.from)} → ${show(c.field, c.to)}`,
+      ? { label: "Split changed" }
+      : {
+          label: LABELS[c.field],
+          from: show(c.field, c.from),
+          to: show(c.field, c.to),
+        },
   );
 
   return { text, changes };
