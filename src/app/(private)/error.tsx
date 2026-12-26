@@ -15,10 +15,10 @@ export default function PrivateError({ retry }: { retry: () => void }) {
       <Button
         variant="outline"
         size="sm"
-        className="rounded-xl"
+        className="rounded-[10px]"
         onClick={() => retry()}
       >
-        Try Again
+        Try again
       </Button>
     </div>
   );

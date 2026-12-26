@@ -50,16 +50,16 @@ export function PeriodSelector({
           aria-pressed={selected === id}
           onClick={() => onSelect(id)}
           className={cn(
-            "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap border transition-colors",
+            "flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-sm font-medium whitespace-nowrap border transition-colors",
             selected === id
-              ? "bg-primary/10 border-primary/30 text-primary"
-              : "bg-card border-border/50 text-muted-foreground hover:bg-accent",
+              ? "bg-foreground border-foreground text-background"
+              : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
           )}
         >
           {label}
           {isSettled && (
             <CheckIcon
-              className="size-3.5 text-emerald-400"
+              className="size-3.5"
               aria-label="settled"
             />
           )}

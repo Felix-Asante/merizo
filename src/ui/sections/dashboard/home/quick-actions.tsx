@@ -8,15 +8,15 @@ const actions = [
   {
     id: "add-expense",
     icon: PlusIcon,
-    label: "Add Expense",
+    label: "Add expense",
     color: "bg-primary/15 text-primary",
     href: "/expenses",
   },
   {
     id: "settle-up",
     icon: HandCoinsIcon,
-    label: "Settle Up",
-    color: "bg-emerald-500/15 text-emerald-400",
+    label: "Settle up",
+    color: "bg-positive/15 text-positive",
     href: "/settle",
   },
   {
@@ -36,20 +36,15 @@ const actions = [
 ];
 
 interface QuickActionsProps {
-  activeGroupId: string | null;
   onInvite: () => void;
 }
 
-export function QuickActions({ activeGroupId, onInvite }: QuickActionsProps) {
+export function QuickActions({ onInvite }: QuickActionsProps) {
   const router = useRouter();
 
   const handleAction = (action: (typeof actions)[number]) => {
     if (action.id === "invite") {
-      if (activeGroupId) {
-        onInvite();
-      } else {
-        router.push("/groups/create");
-      }
+      onInvite();
       return;
     }
 
@@ -59,8 +54,7 @@ export function QuickActions({ activeGroupId, onInvite }: QuickActionsProps) {
   };
 
   return (
-    <div
-    >
+    <div>
       <div className="flex gap-3 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {actions.map((action) => (
           <button
@@ -68,12 +62,12 @@ export function QuickActions({ activeGroupId, onInvite }: QuickActionsProps) {
             onClick={() => handleAction(action)}
             className={cn(
               "flex flex-col items-center gap-2 min-w-[80px] sm:min-w-[120px] p-3 rounded-2xl",
-              "bg-card border border-border/50 hover:bg-accent transition-colors",
+              "bg-card hover:bg-accent transition-colors",
             )}
           >
             <div
               className={cn(
-                "flex items-center justify-center size-11 rounded-xl",
+                "flex items-center justify-center size-11 rounded-[10px]",
                 action.color,
               )}
             >

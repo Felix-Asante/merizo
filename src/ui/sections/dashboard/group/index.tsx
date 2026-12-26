@@ -6,7 +6,12 @@ import { isGroupAdmin } from "@/utils/group/permissions";
 import { GroupDetailsForm } from "./group-details-form";
 import { GroupExit } from "./group-exit";
 import { InviteSection } from "./invite-section";
-import { JoinRequests } from "./join-requests";
+import {
+  getJoinRequestsTitle,
+  JOIN_REQUESTS_TEXT,
+  JoinRequestList,
+} from "@/ui/shared/join-request-list";
+import { SettingsRow } from "@/ui/shared/settings-row";
 import { MemberList } from "./member-list";
 
 export function ManageGroup({ data }: { data: ManageGroupData }) {
@@ -14,9 +19,16 @@ export function ManageGroup({ data }: { data: ManageGroupData }) {
   const isAdmin = isGroupAdmin(me.role);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
-      <PageNavbar title={group.name} />
-      <JoinRequests groupId={group.id} requests={requests} />
+    <div className="max-w-3xl mx-auto">
+      <PageNavbar title="Group" />
+      {requests.length > 0 && (
+        <SettingsRow
+          title={getJoinRequestsTitle(requests.length)}
+          text={JOIN_REQUESTS_TEXT}
+        >
+          <JoinRequestList groupId={group.id} requests={requests} />
+        </SettingsRow>
+      )}
       <MemberList group={group} me={me} members={members} />
       <InviteSection group={group} isAdmin={isAdmin} invites={invites} />
       {isAdmin && (

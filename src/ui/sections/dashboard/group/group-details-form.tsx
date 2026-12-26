@@ -19,7 +19,7 @@ import {
   GroupNameInput,
   GroupTypeSelector,
 } from "../create-group/group-details-section";
-import { Section } from "./section";
+import { SettingsRow } from "@/ui/shared/settings-row";
 
 interface GroupDetailsFormProps {
   group: ManageGroupData["group"];
@@ -58,7 +58,7 @@ export function GroupDetailsForm({
   const { isDirty, isSubmitting } = form.formState;
 
   return (
-    <Section title="Details">
+    <SettingsRow title="Details">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
           <GroupNameInput />
@@ -76,6 +76,6 @@ export function GroupDetailsForm({
           </Button>
         </form>
       </Form>
-    </Section>
+    </SettingsRow>
   );
 }

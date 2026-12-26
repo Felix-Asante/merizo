@@ -23,10 +23,7 @@ export function DeleteExpenseButton({
   return (
     <ConfirmDialog
       trigger={
-        <Button
-          variant="outline"
-          className="h-11 rounded-xl text-destructive hover:text-destructive"
-        >
+        <Button variant="outline" size="sm" className="text-destructive">
           <Trash2Icon className="size-4" />
           Delete
         </Button>

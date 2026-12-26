@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, buttonVariants } from "@/ui/base/button";
-import { HouseIllustration } from "@/ui/shared/house-illustration";
+import { BillIllustration } from "@/ui/shared/bill-illustration";
 import { CheckIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -21,25 +21,25 @@ export function GettingStarted({
   const hasInvited = people.length > 1;
 
   return (
-    <section className="rounded-2xl bg-card border border-border/50 overflow-hidden">
-      <div className="flex flex-col-reverse sm:flex-row items-center sm:items-end sm:justify-between bg-lime-950 px-5 sm:px-8">
+    <section className="rounded-2xl bg-card overflow-hidden">
+      <div className="flex flex-col-reverse sm:flex-row items-center sm:items-end sm:justify-between bg-night px-5 sm:px-8">
         <div className="self-stretch sm:self-center pb-6 sm:py-6 text-center sm:text-left">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance break-words text-lime-50">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance break-words text-foreground">
             {groupName} is ready
           </h2>
-          <p className="mt-2 text-sm text-lime-100/80 text-pretty">
+          <p className="mt-2 text-sm text-foreground/75 text-pretty">
             {hasInvited
               ? `${people.length} people are in. Add a cost and Merizo works out who owes what.`
-              : "It's just you in here for now. Each person who joins lights up a window."}
+              : "It's just you for now, so the whole bill is yours. Each person who joins takes a share."}
           </p>
         </div>
-        <HouseIllustration
+        <BillIllustration
           people={people}
           className="w-44 sm:w-60 shrink-0 mt-4 mb-4 sm:mb-0"
         />
       </div>
 
-      <ol className="divide-y divide-border">
+      <ol className="divide-y">
         <Step
           emoji="👋"
           title={hasInvited ? "Invite more people" : "Invite your people"}
@@ -53,7 +53,7 @@ export function GettingStarted({
         <Step
           emoji="🧾"
           title="Add your first expense"
-          text="Rent, groceries, last night's pizza. Anything you split."
+          text="Dinner, train tickets, rent. Anything you split."
         >
           <Link
             href="/expenses"

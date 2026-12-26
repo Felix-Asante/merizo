@@ -49,7 +49,7 @@ export function PaidBySection(props: PaidBySectionProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search members..."
-            className="h-10 rounded-xl pl-9"
+            className="h-10 rounded-[10px] pl-9"
             autoFocus
           />
         </div>
@@ -68,7 +68,7 @@ export function PaidBySection(props: PaidBySectionProps) {
                 type="button"
                 onClick={() => handleSelect(member.id)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-4 py-2.5 hover:bg-accent transition-colors text-left",
+                  "w-full flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors text-left",
                   isSelected && "bg-primary/5",
                 )}
               >
@@ -92,7 +92,7 @@ export function PaidBySection(props: PaidBySectionProps) {
   const trigger = (
     <button
       type="button"
-      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/5 border border-primary/15 hover:bg-primary/10 transition-colors"
+      className="w-full flex items-center gap-3 h-14 px-4 rounded-[10px] border border-input bg-background/40 hover:bg-accent transition-colors"
     >
       <UserAvatar name={payer?.name ?? ""} size="sm" />
       <span className="flex-1 text-sm font-semibold text-left truncate">
@@ -108,8 +108,8 @@ export function PaidBySection(props: PaidBySectionProps) {
   );
 
   return (
-    <section className="rounded-2xl bg-card border border-border/50 p-4">
-      <h3 className="text-sm font-semibold text-muted-foreground mb-3">
+    <section>
+      <h3 className="text-sm font-medium mb-3">
         Paid by
       </h3>
 
@@ -124,7 +124,7 @@ export function PaidBySection(props: PaidBySectionProps) {
           <Popover.Trigger asChild>{trigger}</Popover.Trigger>
           <Popover.Portal>
             <Popover.Content
-              className="z-50 w-(--radix-popover-trigger-width) rounded-2xl bg-card border border-border/50 shadow-xl overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 py-2"
+              className="z-50 w-(--radix-popover-trigger-width) rounded-2xl bg-card shadow-xl overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 py-2"
               sideOffset={8}
               align="start"
             >

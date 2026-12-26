@@ -51,25 +51,25 @@ export function SettlementOptions<T extends SettlementSuggestion>({
       {groups.map(({ title, items, label, avatar }) => (
         <section
           key={title}
-          className="rounded-2xl bg-card border border-border/50 p-4 pb-1"
+          className="rounded-2xl bg-card px-5 sm:px-7 pt-5 sm:pt-7 pb-2"
         >
-          <h2 className="text-sm font-semibold text-muted-foreground">
+          <h2 className="text-lg font-medium">
             {title}
           </h2>
-          <ul className="divide-y divide-border">
+          <ul className="divide-y">
             {items.map((suggestion) => {
               const isMine = suggestion.from === me || suggestion.to === me;
               return (
                 <li
                   key={`${suggestion.from}-${suggestion.to}`}
-                  className="flex items-center gap-3 py-3"
+                  className="flex items-center gap-4 py-4"
                 >
-                  <UserAvatar name={avatar(suggestion)} size="sm" />
+                  <UserAvatar name={avatar(suggestion)} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">
+                    <p className="text-base font-medium truncate">
                       {label(suggestion)}
                     </p>
-                    <p className="text-sm text-muted-foreground tabular-nums">
+                    <p className="text-base text-muted-foreground tabular-nums">
                       {format(suggestion.amount)}
                     </p>
                   </div>
@@ -77,7 +77,7 @@ export function SettlementOptions<T extends SettlementSuggestion>({
                     <Button
                       size="sm"
                       variant={suggestion.from === me ? "default" : "outline"}
-                      className="rounded-xl shrink-0"
+                      className="rounded-[10px] shrink-0"
                       aria-label={`Settle: ${label(suggestion)}`}
                       onClick={() => onSettle(suggestion)}
                     >

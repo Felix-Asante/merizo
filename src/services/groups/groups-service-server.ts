@@ -52,7 +52,7 @@ export async function createGroup(body: CreateGroupBody) {
 
       revalidateTag(getUserGroupsTag(user.id), "max");
       revalidateTag(getGroupMembersTag(response.id), "max");
-      revalidatePath("/");
+      revalidatePath("/", "layout");
       return { id: response.id, slug: response.slug };
     });
     return { error: null, success: true, data: result };

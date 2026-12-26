@@ -22,7 +22,7 @@ export function JoinGroupForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="px-4 pb-6 space-y-4">
+    <form onSubmit={handleSubmit} className="px-4 lg:px-5 pb-6 space-y-4">
       <p className="text-sm text-muted-foreground">
         Enter the code a member shared with you. A group admin approves your
         request.
@@ -38,7 +38,7 @@ export function JoinGroupForm() {
           placeholder="Enter group code"
           autoCapitalize="characters"
           autoComplete="off"
-          className="h-11 rounded-xl"
+          className="h-11 rounded-[10px]"
           autoFocus
         />
         {error && <p className="text-xs text-destructive mt-1.5">{error}</p>}

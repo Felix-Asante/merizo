@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/ui/shared/confirm-dialog";
 import { isGroupOwner } from "@/utils/group/permissions";
 import { useState } from "react";
 import { describeOpenBalance } from "./member-list";
-import { Section } from "./section";
+import { SettingsRow } from "@/ui/shared/settings-row";
 
 // A full load, because the browser still holds the group that's gone
 const goHome = () => window.location.assign("/");
@@ -26,7 +26,7 @@ export function GroupExit({
 
   if (!isGroupOwner(me.role)) {
     return (
-      <Section
+      <SettingsRow
         title="Leave group"
         text="You lose access, but your past expenses stay in the group."
       >
@@ -46,12 +46,12 @@ export function GroupExit({
             return error;
           }}
         />
-      </Section>
+      </SettingsRow>
     );
   }
 
   return (
-    <Section
+    <SettingsRow
       title="Delete group"
       text={
         members.length > 1
@@ -78,6 +78,6 @@ export function GroupExit({
           onChange={(e) => setName(e.target.value)}
         />
       </ConfirmDialog>
-    </Section>
+    </SettingsRow>
   );
 }

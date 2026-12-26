@@ -60,25 +60,28 @@ export function SignupForm({ inviteCode }: { inviteCode: string | null }) {
 
   return (
     <AuthLayout
-      title="Create your account"
-      description="Join Merizo to track shared expenses and settle bills with your household"
+      title="Create an account"
+      description={
+        inviteCode
+          ? "Then you can join the group you were invited to"
+          : "Free for you and everyone you share costs with"
+      }
       footerText="Already have an account?"
       footerLink={inviteCode ? getJoinPath(inviteCode, "/login") : "/login"}
       footerLinkText="Log in"
-      contentClassName="max-w-xl"
     >
       <Form {...form}>
         <form
           // Keeps the password out of the URL if submitted before hydration
           method="post"
           onSubmit={form.handleSubmit(handleSubmit)}
-          className="gap-5 grid sm:grid-cols-2"
+          className="space-y-5"
           noValidate
         >
           <FormInput
             name="name"
             label="Name"
-            placeholder="Full Name"
+            placeholder="Your name"
             autoComplete="name"
           />
           <FormInput
@@ -96,15 +99,16 @@ export function SignupForm({ inviteCode }: { inviteCode: string | null }) {
           />
           <PasswordInput
             name="confirmPassword"
-            label="Confirm Password"
-            placeholder="Confirm Password"
+            label="Confirm password"
+            placeholder="Confirm password"
             autoComplete="new-password"
           />
 
-          <div className="sm:col-span-2">
+          <div>
             <Button
               type="submit"
-              className="w-full h-11 text-base font-medium"
+              size="lg"
+            className="w-full"
               disabled={isLoading}
             >
               {isLoading ? <Loader2 className="size-4 animate-spin" /> : <></>}

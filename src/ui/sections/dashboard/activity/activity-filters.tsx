@@ -14,7 +14,7 @@ interface ActivityFiltersProps {
 }
 
 const SELECT =
-  "h-10 min-w-0 flex-1 rounded-xl border border-input bg-card px-3 text-sm";
+  "h-11 min-w-0 rounded-[10px] border border-input bg-background px-3 text-sm";
 
 /** Filters live in the URL, so they survive opening an expense and going back. */
 export function ActivityFilters({
@@ -54,24 +54,23 @@ export function ActivityFilters({
           e.preventDefault();
           apply();
         }}
-        className="space-y-3"
+        className="grid gap-3 grid-cols-2 md:grid-cols-[1fr_12rem_12rem] mb-6"
       >
-        <div className="relative">
+        <div className="relative col-span-2 md:col-span-1">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             type="search"
             name="q"
             aria-label="Search activity"
             defaultValue={values.q}
-            placeholder="Search activity..."
-            className="h-11 rounded-xl pl-9"
+            placeholder="Search"
+            className="h-11 rounded-[10px] pl-9"
             onChange={() => {
               clearTimeout(timer.current);
               timer.current = setTimeout(apply, 300);
             }}
           />
         </div>
-        <div className="flex gap-3">
           <select
             name="member"
             aria-label="Person"
@@ -100,7 +99,6 @@ export function ActivityFilters({
               </option>
             ))}
           </select>
-        </div>
       </form>
       <div
         aria-busy={isPending}

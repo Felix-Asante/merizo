@@ -72,8 +72,10 @@ export function LoginForm({ inviteCode }: { inviteCode: string | null }) {
 
   return (
     <AuthLayout
-      title="Welcome back"
-      description="Enter your credentials to continue to your account"
+      title="Log in"
+      description={
+        inviteCode ? "Then you can join the group you were invited to" : undefined
+      }
       footerText="Don't have an account?"
       footerLink={inviteCode ? getJoinPath(inviteCode, "/signup") : "/signup"}
       footerLinkText="Sign up"
@@ -107,7 +109,8 @@ export function LoginForm({ inviteCode }: { inviteCode: string | null }) {
           <div>
             <Button
               type="submit"
-              className="w-full h-11 text-base font-medium"
+              size="lg"
+            className="w-full"
               disabled={isLoading}
             >
               {isLoading ? <Spinner /> : <></>}

@@ -1,49 +1,55 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { UsersIcon, PlusIcon, KeyRoundIcon } from "lucide-react";
-import { Button } from "@/ui/base/button";
+import { Button, buttonVariants } from "@/ui/base/button";
+import { BillIllustration } from "@/ui/shared/bill-illustration";
+import { JoinGroupModal } from "@/ui/shared/join-group-modal";
+import Link from "next/link";
+import { useState } from "react";
+import { PendingRequests, type PendingRequest } from "./pending-requests";
 
-interface NoGroupViewProps {
-  onCreateGroup: () => void;
-  onJoinGroup: () => void;
-}
+export function NoGroupView({
+  userName,
+  pendingRequests,
+}: {
+  userName: string;
+  pendingRequests: PendingRequest[];
+}) {
+  const [joinOpen, setJoinOpen] = useState(false);
 
-export function NoGroupView({ onCreateGroup, onJoinGroup }: NoGroupViewProps) {
   return (
-    <div className="flex flex-col items-center justify-center text-center min-h-[60vh] px-6 max-w-md mx-auto">
-      <motion.div
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.4, delay: 0.1 }}
-        className="flex items-center justify-center size-20 rounded-3xl bg-primary/10 mb-6"
-      >
-        <UsersIcon className="size-9 text-primary" />
-      </motion.div>
+    <div className="max-w-2xl mx-auto space-y-4">
+      <PendingRequests requests={pendingRequests} />
 
-      <h1 className="text-2xl font-bold mb-2">
-        You&apos;re not in any group yet
-      </h1>
+      <section className="rounded-2xl bg-night overflow-hidden px-6 pt-10 sm:px-12 sm:pt-14 text-center">
+        <h1 className="text-3xl sm:text-4xl font-medium text-balance">
+          Who are you splitting with?
+        </h1>
+        <p className="mt-3 text-foreground/75 text-pretty max-w-md mx-auto">
+          Make a group for a trip, your friends or your home. Or join one that
+          somebody already made.
+        </p>
+        <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
+          <Link
+            href="/groups/create"
+            className={buttonVariants({ size: "lg" })}
+          >
+            Create a group
+          </Link>
+          <Button
+            size="lg"
+            variant="outline"
+            onClick={() => setJoinOpen(true)}
+          >
+            Join with a code
+          </Button>
+        </div>
+        <BillIllustration
+          people={[userName]}
+          className="w-64 sm:w-80 mx-auto mt-8"
+        />
+      </section>
 
-      <p className="text-sm text-muted-foreground mb-8 max-w-xs">
-        Create a group to start splitting expenses with friends, roommates, or
-        trips.
-      </p>
-
-      <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-        <Button onClick={onCreateGroup} className="h-11 px-6">
-          <PlusIcon className="size-4" />
-          Create a Group
-        </Button>
-        <Button
-          variant="outline"
-          onClick={onJoinGroup}
-          className="h-11 px-6"
-        >
-          <KeyRoundIcon className="size-4" />
-          Join with Code
-        </Button>
-      </div>
+      <JoinGroupModal open={joinOpen} onClose={() => setJoinOpen(false)} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ export type UserGroup = {
   name: string;
   slug: string;
   logo: string | null;
+  type: string | null;
   inviteCode: string;
   memberCount: number;
 };
@@ -31,7 +32,6 @@ export type Group = {
 export type GroupTypeOption = {
   value: string;
   label: string;
-  emoji: string;
 };
 
 export type GroupMember = {

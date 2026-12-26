@@ -24,7 +24,7 @@ export function Tab<T extends string>({
   className,
 }: TabProps<T>) {
   return (
-    <div className={cn("relative flex bg-muted/50 rounded-xl p-1", className)}>
+    <div className={cn("relative flex bg-muted/50 rounded-[10px] p-1", className)}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -32,7 +32,7 @@ export function Tab<T extends string>({
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "relative flex-1 py-2 text-sm font-medium rounded-lg transition-colors z-10",
+            "relative flex-1 py-2.5 text-sm font-medium rounded-lg transition-colors z-10",
             value === option.value
               ? "text-primary-foreground"
               : "text-muted-foreground hover:text-foreground",

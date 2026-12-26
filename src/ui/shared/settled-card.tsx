@@ -1,4 +1,4 @@
-import { HouseIllustration } from "./house-illustration";
+import { BillIllustration } from "./bill-illustration";
 
 interface SettledCardProps {
   title: string;
@@ -8,16 +8,16 @@ interface SettledCardProps {
 
 export function SettledCard({ title, text, people }: SettledCardProps) {
   return (
-    <section className="flex items-end justify-between gap-2 rounded-2xl bg-lime-950 overflow-hidden pl-5 sm:pl-8">
+    <section className="flex items-end justify-between gap-2 rounded-2xl bg-night overflow-hidden pl-5 sm:pl-8">
       <div className="flex-1 min-w-0 self-center py-6">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance text-lime-50">
+        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance text-foreground">
           {title}
         </h2>
-        <p className="mt-2 text-sm text-lime-100/80 text-pretty">{text}</p>
+        <p className="mt-2 text-sm text-foreground/75 text-pretty">{text}</p>
       </div>
-      <HouseIllustration
+      <BillIllustration
         people={people}
-        isNight
+        isPaid
         className="w-40 sm:w-60 shrink-0 mt-4 sm:mr-6"
       />
     </section>

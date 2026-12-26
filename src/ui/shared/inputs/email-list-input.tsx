@@ -58,8 +58,8 @@ export function EmailListInput({ emails, onChange }: EmailListInputProps) {
                   addEmail();
                 }
               }}
-              placeholder="Enter email address"
-              className="h-10 rounded-xl pl-9"
+              placeholder="name@example.com"
+              className="h-10 rounded-[10px] pl-9"
             />
           </div>
           <Button
@@ -67,7 +67,7 @@ export function EmailListInput({ emails, onChange }: EmailListInputProps) {
             variant="outline"
             aria-label="Add email"
             onClick={addEmail}
-            className="h-10 rounded-xl px-3"
+            className="h-10 rounded-[10px] px-3"
           >
             <PlusIcon className="size-4" />
           </Button>

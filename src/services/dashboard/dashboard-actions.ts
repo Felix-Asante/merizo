@@ -53,7 +53,7 @@ export async function getDashboardData(
             .map((m) => m.name),
         ],
         activities: recent.items,
-        requestCount: requests.length,
+        joinRequests: requests,
         currentMemberId: activeMember.id,
         userName: user.name,
       };

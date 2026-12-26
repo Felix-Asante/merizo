@@ -1,58 +1,21 @@
 "use client";
 
-import { useFormContext } from "react-hook-form";
-import { AnimatePresence, motion } from "framer-motion";
-import { CheckIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/ui/base/button";
 import type { CreateGroupFormValues } from "@/validation/group-validation";
+import { useFormContext } from "react-hook-form";
 
-interface CreateGroupSubmitButtonProps {
-  isLoading: boolean;
-  isSuccess: boolean;
-}
-
-export function CreateGroupSubmitButton({
-  isLoading,
-  isSuccess,
-}: CreateGroupSubmitButtonProps) {
+export function CreateGroupSubmitButton({ isSuccess }: { isSuccess: boolean }) {
   const { formState } = useFormContext<CreateGroupFormValues>();
-  const isDisabled = !formState.isValid || isLoading || isSuccess;
+  const { isValid, isSubmitting } = formState;
 
   return (
-    <div className="sticky bottom-16 lg:bottom-0 -mx-4 px-4 pt-3 pb-6 bg-background/80 backdrop-blur-lg border-t border-border/50 mt-4 z-10">
-      <Button
-        type="submit"
-        disabled={isDisabled}
-        className="w-full h-12 text-base font-semibold rounded-xl"
-      >
-        <AnimatePresence mode="wait">
-          {isSuccess ? (
-            <motion.span
-              key="success"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="flex items-center gap-2"
-            >
-              <CheckIcon className="size-5" />
-              Created!
-            </motion.span>
-          ) : isLoading ? (
-            <span
-              key="loading"
-              className="flex items-center gap-2"
-            >
-              <Loader2Icon className="size-5 animate-spin" />
-              Creating...
-            </span>
-          ) : (
-            <span
-              key="idle"
-            >
-              Create Group
-            </span>
-          )}
-        </AnimatePresence>
-      </Button>
-    </div>
+    <Button
+      type="submit"
+      size="lg"
+      disabled={!isValid || isSubmitting || isSuccess}
+      className="w-full sm:w-auto"
+    >
+      {isSubmitting || isSuccess ? "Creating..." : "Create group"}
+    </Button>
   );
 }

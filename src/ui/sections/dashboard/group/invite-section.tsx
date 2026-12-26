@@ -12,7 +12,7 @@ import { InviteMembersModal } from "@/ui/shared/invite-members-modal";
 import { formatDate } from "@/utils/activity-log";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Section } from "./section";
+import { SettingsRow } from "@/ui/shared/settings-row";
 
 interface InviteSectionProps {
   group: ManageGroupData["group"];
@@ -24,7 +24,7 @@ export function InviteSection({ group, isAdmin, invites }: InviteSectionProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <Section
+    <SettingsRow
       title="Invites"
       text={
         isAdmin
@@ -98,6 +98,6 @@ export function InviteSection({ group, isAdmin, invites }: InviteSectionProps) {
         groupName={group.name}
         inviteCode={group.inviteCode}
       />
-    </Section>
+    </SettingsRow>
   );
 }

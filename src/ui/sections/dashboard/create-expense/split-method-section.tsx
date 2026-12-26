@@ -66,8 +66,8 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
   const handleDistribute = () => handleMethodChange(splitMethod);
 
   return (
-    <section className="rounded-2xl bg-card border border-border/50 p-4">
-      <h3 className="text-sm font-semibold text-muted-foreground mb-3">
+    <section>
+      <h3 className="text-sm font-medium mb-3">
         Split method
       </h3>
 
@@ -85,7 +85,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.15 }}
-          className="mt-4"
+          className="mt-6"
         >
           {splitMethod === "equal" && (
             <EqualPreview amount={amount} count={participants.length} />
@@ -121,7 +121,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
         </motion.div>
       </AnimatePresence>
 
-      {error && <p className="text-xs text-destructive mt-2">{error}</p>}
+      {error && <p className="text-sm text-destructive mt-3">{error}</p>}
     </section>
   );
 }
@@ -130,7 +130,7 @@ function EqualPreview({ amount, count }: { amount: number; count: number }) {
   const { format, decimals } = useCurrency();
   if (count === 0) {
     return (
-      <p className="text-sm text-muted-foreground text-center py-4">
+      <p className="text-sm text-muted-foreground text-center py-2">
         Select participants to see the split
       </p>
     );
@@ -139,8 +139,8 @@ function EqualPreview({ amount, count }: { amount: number; count: number }) {
   const share = amount / count;
 
   return (
-    <div className="text-center py-4">
-      <p className="text-2xl font-bold">{format(Number(share.toFixed(decimals)))}</p>
+    <div className="text-center py-2">
+      <p className="text-2xl font-semibold">{format(Number(share.toFixed(decimals)))}</p>
       <p className="text-sm text-muted-foreground mt-1">
         per person &middot; {count} {count === 1 ? "person" : "people"}
       </p>
@@ -183,19 +183,19 @@ function CustomInputs(props: CustomInputsProps) {
   );
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-5">
       <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={onDistribute}
-          className="text-xs text-primary font-medium hover:underline"
+          className="text-sm text-primary font-medium hover:underline"
         >
           Distribute evenly
         </button>
         <span
           className={cn(
-            "text-xs font-medium",
-            isBalanced ? "text-emerald-400" : "text-destructive",
+            "text-sm font-medium",
+            isBalanced ? "text-positive" : "text-destructive",
           )}
         >
           {isBalanced
@@ -218,10 +218,10 @@ function CustomInputs(props: CustomInputsProps) {
         </div>
       )}
 
-      <div className="max-h-[280px] overflow-y-auto space-y-1.5 -mx-1 px-1">
+      <div className="max-h-[26rem] overflow-y-auto space-y-3 -m-1 p-1">
         {filtered.map((member) => (
           <div key={member.id} className="flex items-center gap-3">
-            <UserAvatar name={member.name} size="sm" />
+            <UserAvatar name={member.name} />
             <span className="flex-1 text-sm font-medium truncate">
               {member.userId === currentUser?.id ? "You" : member.name}
             </span>
@@ -262,7 +262,7 @@ function SplitInput({
   const shown = (parseFloat(text) || 0) === value ? text : String(value);
 
   return (
-    <div className="relative w-28">
+    <div className="relative w-36 shrink-0">
       <Input
         type="text"
         inputMode="decimal"
@@ -275,9 +275,9 @@ function SplitInput({
             onChange(parseFloat(raw) || 0);
           }
         }}
-        className="h-9 rounded-lg pr-11 text-right text-sm"
+        className="h-11 pr-12 text-right tabular-nums"
       />
-      <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
         {suffix}
       </span>
     </div>

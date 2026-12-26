@@ -1,15 +1,13 @@
 import type { ExpenseDetails } from "@/types/expenses";
 import { buttonVariants } from "@/ui/base/button";
 import { ActivityLogList } from "@/ui/shared/activity-log-list";
-import { UserAvatar } from "@/ui/shared/avatar";
 import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
-import { formatDate } from "@/utils/activity-log";
+import { Receipt } from "@/ui/shared/receipt";
+import { cn } from "@/ui/utils";
 import { formatMoney } from "@/utils/money";
-import { PencilIcon } from "lucide-react";
+import { LockIcon, PencilIcon } from "lucide-react";
 import Link from "next/link";
 import { DeleteExpenseButton } from "./delete-expense-button";
-
-const CARD = "rounded-2xl bg-card border border-border/50 p-4";
 
 export function ExpenseDetailsPage({
   expense,
@@ -18,95 +16,140 @@ export function ExpenseDetailsPage({
   expense: ExpenseDetails;
   groupId: string;
 }) {
+  const { amount, currentMemberId, paidById, splits } = expense;
   const getName = (id: string) =>
-    id === expense.currentMemberId
-      ? "You"
-      : (expense.members.find((m) => m.id === id)?.name ?? "Unknown");
-  const money = (amount: number) => formatMoney(amount, expense.currency);
+    expense.members.find((m) => m.id === id)?.name ?? "Unknown";
+  const money = (value: number) => formatMoney(value, expense.currency);
+  const isPayer = paidById === currentMemberId;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
-      <PageNavbar title="Expense" />
-
-      <section className={`${CARD} text-center`}>
-        <h2 className="text-base font-medium break-words">{expense.title}</h2>
-        <p className="text-3xl font-bold my-2">{money(expense.amount)}</p>
-        <p className="text-sm text-muted-foreground">
-          {expense.paidById === expense.currentMemberId
-            ? "You paid"
-            : `Paid by ${getName(expense.paidById)}`}{" "}
-          on {formatDate(expense.date)}
-        </p>
-        {expense.note && (
-          <p className="text-sm mt-3 break-words">{expense.note}</p>
+    <div className="max-w-3xl xl:max-w-5xl mx-auto">
+      <PageNavbar title="Expense" hasBack>
+        {expense.canManage && !expense.isClosed && (
+          <>
+            <Link
+              href={`/expenses/${expense.id}/edit`}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <PencilIcon className="size-4" />
+              Edit
+            </Link>
+            <DeleteExpenseButton
+              groupId={groupId}
+              expenseId={expense.id}
+              title={expense.title}
+            />
+          </>
         )}
-      </section>
+      </PageNavbar>
 
-      <section className={CARD}>
-        <h3 className="text-sm font-semibold text-muted-foreground mb-3">
-          Split between
-        </h3>
-        <ul className="space-y-3">
-          {expense.splits.map((split) => (
-            <li key={split.memberId} className="flex items-center gap-3 text-sm">
-              <UserAvatar
-                name={
-                  expense.members.find((m) => m.id === split.memberId)?.name ??
-                  ""
-                }
-                size="sm"
+      <div className="grid grid-cols-1 gap-6 items-start md:grid-cols-2 xl:gap-8">
+        <Receipt
+          title={expense.title}
+          date={expense.date}
+          total={money(amount)}
+          paidBy={`Paid by ${isPayer ? "you" : getName(paidById)}`}
+          lines={splits.map((s) => ({
+            id: s.memberId,
+            label: s.memberId === currentMemberId ? "You" : getName(s.memberId),
+            name: getName(s.memberId),
+            amount: money(s.amount),
+            share: s.amount,
+          }))}
+          note={expense.note}
+        />
+
+        <div className="space-y-6">
+          <MyPart
+            amount={amount}
+            share={
+              splits.find((s) => s.memberId === currentMemberId)?.amount ?? 0
+            }
+            payer={isPayer ? null : getName(paidById)}
+            money={money}
+          />
+
+          {expense.history.length > 0 && (
+            <section className="rounded-2xl bg-card px-6 pt-6 pb-3">
+              <h2 className="text-lg font-medium mb-1">History</h2>
+              <ActivityLogList
+                entries={expense.history}
+                members={expense.members}
+                currency={expense.currency}
               />
-              <span className="flex-1 truncate">{getName(split.memberId)}</span>
-              <span className="font-semibold">{money(split.amount)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+            </section>
+          )}
 
-      {expense.isClosed ? (
-        <p className="text-sm text-muted-foreground text-center">
-          This month is closed. A group admin can reopen it in{" "}
-          <Link href="/settle" className="text-primary hover:underline">
-            Settle Up
-          </Link>
-          .
-        </p>
-      ) : !expense.canManage ? (
-        <p className="text-sm text-muted-foreground text-center">
-          Added by {getName(expense.addedById)}. Only they can edit or delete it.
-        </p>
-      ) : (
-        <div className="grid grid-cols-2 gap-3">
-          <Link
-            href={`/expenses/${expense.id}/edit`}
-            className={buttonVariants({
-              variant: "outline",
-              className: "h-11 rounded-xl",
-            })}
-          >
-            <PencilIcon className="size-4" />
-            Edit
-          </Link>
-          <DeleteExpenseButton
-            groupId={groupId}
-            expenseId={expense.id}
-            title={expense.title}
-          />
+          {expense.isClosed ? (
+            <p className="flex gap-3 px-6 text-sm text-muted-foreground">
+              <LockIcon className="size-4 mt-0.5 shrink-0" />
+              <span>
+                This month is closed. A group admin can reopen it in{" "}
+                <Link
+                  href="/settle"
+                  className="text-foreground underline underline-offset-4"
+                >
+                  Settle up
+                </Link>
+                .
+              </span>
+            </p>
+          ) : (
+            !expense.canManage && (
+              <p className="px-6 text-sm text-muted-foreground">
+                Added by {getName(expense.addedById)}. Only they can edit or
+                delete it.
+              </p>
+            )
+          )}
         </div>
-      )}
-
-      {expense.history.length > 0 && (
-        <section className={CARD}>
-          <h3 className="text-sm font-semibold text-muted-foreground">
-            History
-          </h3>
-          <ActivityLogList
-            entries={expense.history}
-            members={expense.members}
-            currency={expense.currency}
-          />
-        </section>
-      )}
+      </div>
     </div>
+  );
+}
+
+/** What the expense means for the current member. */
+function MyPart({
+  amount,
+  share,
+  payer,
+  money,
+}: {
+  amount: number;
+  share: number;
+  /** Null when the current member paid. */
+  payer: string | null;
+  money: (value: number) => string;
+}) {
+  const lent = payer === null ? amount - share : 0;
+  const [label, value, detail] =
+    payer !== null
+      ? share > 0
+        ? ["Your share", share, `${payer} paid it for you`]
+        : ["You're not part of this", null, "It doesn't change your balance"]
+      : share === 0
+        ? ["You lent", lent, "You paid, but none of it was for you"]
+        : lent > 0
+          ? ["You lent", lent, `You paid ${money(amount)}, and ${money(share)} was yours`]
+          : ["You paid", amount, "It was all yours, so nobody owes you"];
+
+  return (
+    <section className="rounded-2xl bg-night p-6">
+      <p className={value === null ? "text-2xl font-semibold" : "text-foreground/80"}>
+        {label}
+      </p>
+      {value !== null && (
+        <p
+          className={cn(
+            "mt-1 text-4xl font-semibold tracking-tight tabular-nums break-words",
+            payer !== null && "text-negative",
+            lent > 0 && "text-positive",
+          )}
+        >
+          {money(value)}
+        </p>
+      )}
+      <p className="mt-2 text-foreground/80 text-pretty break-words">{detail}</p>
+    </section>
   );
 }

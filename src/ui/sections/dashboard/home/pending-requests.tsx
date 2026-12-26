@@ -26,7 +26,7 @@ export function PendingRequests({ requests }: { requests: PendingRequest[] }) {
   return requests.map(({ groupId, groupName }) => (
     <section
       key={groupId}
-      className="flex items-center gap-3 rounded-2xl bg-card border border-border/50 p-4"
+      className="flex items-center gap-3 rounded-2xl bg-card p-4"
     >
       <HourglassIcon className="size-5 text-amber-400 shrink-0" />
       <div className="flex-1 min-w-0">

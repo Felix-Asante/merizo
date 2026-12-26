@@ -35,6 +35,7 @@ export class GroupRepo {
         name: group.name,
         slug: group.slug,
         logo: group.logo,
+        type: group.type,
         inviteCode: group.inviteCode,
         memberCount:
           sql<number>`(SELECT COUNT(*)::int FROM ${member} WHERE ${member.organizationId} = ${group.id} AND ${member.leftAt} IS NULL)`.as(
@@ -44,7 +45,8 @@ export class GroupRepo {
       .from(group)
       .innerJoin(member, eq(group.id, member.organizationId))
       .where(and(eq(member.userId, userId), isNull(member.leftAt)))
-      .groupBy(group.id, group.name, group.slug, group.logo, group.inviteCode);
+      .groupBy(group.id, group.name, group.slug, group.logo, group.type, group.inviteCode)
+      .orderBy(group.name);
 
     return groups;
   }
@@ -85,7 +87,8 @@ export class GroupRepo {
       })
       .from(member)
       .innerJoin(user, eq(member.userId, user.id))
-      .where(eq(member.organizationId, groupId));
+      .where(eq(member.organizationId, groupId))
+      .orderBy(member.createdAt);
     return members;
   }
 

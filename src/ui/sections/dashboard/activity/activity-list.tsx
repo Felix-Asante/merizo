@@ -16,13 +16,13 @@ export function ActivityList({ items, currentMemberId }: ActivityListProps) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       {[...months].map(([month, monthItems]) => (
         <section key={month}>
-          <h2 className="text-sm font-semibold text-muted-foreground mb-2">
+          <h2 className="text-lg font-medium mb-3">
             {formatMonth(month)}
           </h2>
-          <div className="rounded-2xl bg-card border border-border/50 overflow-hidden divide-y divide-border">
+          <div className="rounded-2xl bg-card overflow-hidden divide-y">
             {monthItems.map((item) => (
               <ActivityItem
                 key={item.id}

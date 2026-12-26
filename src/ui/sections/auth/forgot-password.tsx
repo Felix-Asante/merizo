@@ -90,7 +90,8 @@ export function ForgotPassword() {
           />
           <Button
             type="submit"
-            className="w-full h-11 text-base font-medium"
+            size="lg"
+            className="w-full"
             disabled={isSubmitting}
           >
             {isSubmitting && <Spinner />}

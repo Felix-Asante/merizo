@@ -9,7 +9,7 @@ import { UserAvatar } from "@/ui/shared/avatar";
 import { BottomSheet } from "@/ui/shared/bottom-sheet";
 import { cn } from "@/ui/utils";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
-import { CheckIcon, SearchIcon, UsersIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, SearchIcon, UsersIcon } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
@@ -18,7 +18,7 @@ interface SplitBetweenSectionProps {
   members: ExpenseMember[];
 }
 
-const MAX_VISIBLE_AVATARS = 5;
+const MAX_VISIBLE_AVATARS = 2;
 
 export function SplitBetweenSection(props: SplitBetweenSectionProps) {
   const { members } = props;
@@ -56,7 +56,6 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
 
   const selectedMembers = members.filter((m) => participantIds.includes(m.id));
   const visibleAvatars = selectedMembers.slice(0, MAX_VISIBLE_AVATARS);
-  const overflowCount = selectedMembers.length - MAX_VISIBLE_AVATARS;
   const allSelected = participantIds.length === members.length;
 
   const checklist = (
@@ -68,7 +67,7 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search members..."
-            className="h-10 rounded-xl pl-9"
+            className="h-10 rounded-[10px] pl-9"
             autoFocus
           />
         </div>
@@ -107,7 +106,7 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
                 type="button"
                 onClick={() => toggle(member.id)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-4 py-2.5 hover:bg-accent transition-colors text-left",
+                  "w-full flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors text-left",
                   isSelected && "bg-primary/5",
                 )}
               >
@@ -138,20 +137,15 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
   const trigger = (
     <button
       type="button"
-      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border/50 hover:bg-accent/50 transition-colors"
+      className="w-full flex items-center gap-3 h-14 px-4 rounded-[10px] border border-input bg-background/40 hover:bg-accent transition-colors"
     >
       {selectedMembers.length > 0 ? (
-        <div className="flex items-center -space-x-2">
+        <div className="flex items-center gap-1">
           {visibleAvatars.map((m) => (
-            <div key={m.id} className="ring-2 ring-card rounded-full">
+            <div key={m.id}>
               <UserAvatar name={m.name} size="sm" />
             </div>
           ))}
-          {overflowCount > 0 && (
-            <div className="flex items-center justify-center size-8 rounded-full bg-muted text-xs font-semibold ring-2 ring-card">
-              +{overflowCount}
-            </div>
-          )}
         </div>
       ) : (
         <div className="flex items-center justify-center size-8 rounded-full bg-muted">
@@ -159,7 +153,7 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
         </div>
       )}
       <div className="flex-1 text-left min-w-0">
-        <p className="text-sm font-medium">
+        <p className="text-sm font-medium truncate">
           {selectedMembers.length === 0
             ? "Select participants"
             : allSelected
@@ -167,13 +161,13 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
               : `${selectedMembers.length} of ${members.length} selected`}
         </p>
       </div>
-      <span className="text-xs text-primary font-medium shrink-0">Edit</span>
+      <ChevronDownIcon className="size-4 text-muted-foreground shrink-0" />
     </button>
   );
 
   return (
-    <section className="rounded-2xl bg-card border border-border/50 p-4">
-      <h3 className="text-sm font-semibold text-muted-foreground mb-3">
+    <section>
+      <h3 className="text-sm font-medium mb-3">
         Split between
       </h3>
 
@@ -188,7 +182,7 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
           <Popover.Trigger asChild>{trigger}</Popover.Trigger>
           <Popover.Portal>
             <Popover.Content
-              className="z-50 w-(--radix-popover-trigger-width) rounded-2xl bg-card border border-border/50 shadow-xl overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 py-2"
+              className="z-50 w-(--radix-popover-trigger-width) rounded-2xl bg-card shadow-xl overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 py-2"
               sideOffset={8}
               align="start"
             >

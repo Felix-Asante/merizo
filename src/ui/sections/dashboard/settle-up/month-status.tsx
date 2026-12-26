@@ -34,7 +34,7 @@ export function CloseMonth({
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline" className="w-full h-11 rounded-xl">
+        <Button variant="outline" className="w-full">
           <LockIcon className="size-4" />
           Close {label}
         </Button>
@@ -63,8 +63,8 @@ export function ClosedMonths({
   if (periods.length === 0) return null;
 
   return (
-    <section className="rounded-2xl bg-card border border-border/50 p-4">
-      <h3 className="text-sm font-semibold mb-2">Closed months</h3>
+    <section className="rounded-2xl bg-card p-5">
+      <h2 className="text-lg font-medium mb-2">Closed months</h2>
       <ul className="divide-y divide-border">
         {periods.map((period) => {
           const label = formatPeriodLabel(period.year, period.month);

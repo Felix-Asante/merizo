@@ -28,18 +28,18 @@ export function GroupCodeDisplay({ code, className }: GroupCodeDisplayProps) {
   return (
     <div
       className={cn(
-        "flex items-center gap-3 p-4 rounded-xl bg-muted/50 border border-border/50",
+        "flex items-center gap-3 p-4 rounded-[10px] bg-muted/50 border border-border/50",
         className,
       )}
     >
-      <p className="flex-1 text-center text-2xl font-bold tracking-[0.3em] font-mono">
+      <p className="flex-1 text-center text-2xl font-semibold tracking-[0.2em] font-display tabular-nums">
         {code}
       </p>
       <button
         type="button"
         aria-label="Copy group code"
         onClick={handleCopy}
-        className="p-2.5 rounded-xl bg-primary/10 hover:bg-primary/20 transition-colors"
+        className="p-2.5 rounded-[10px] bg-primary/10 hover:bg-primary/20 transition-colors"
       >
         <AnimatePresence mode="wait">
           {copied ? (
@@ -48,7 +48,7 @@ export function GroupCodeDisplay({ code, className }: GroupCodeDisplayProps) {
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
             >
-              <CheckIcon className="size-4 text-emerald-400" />
+              <CheckIcon className="size-4 text-positive" />
             </motion.div>
           ) : (
             <motion.div

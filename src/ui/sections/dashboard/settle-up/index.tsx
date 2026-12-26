@@ -7,12 +7,14 @@ import {
   combineSuggestions,
   computeUserBalance,
   getPeriodLabel,
+  getSettlementProgress,
   type CombinedSuggestion,
   type SettlementSuggestion,
 } from "@/lib/settlement-engine";
 import type { SettlementPageData } from "@/types/settlement";
 import { Button, buttonVariants } from "@/ui/base/button";
 import { PlusIcon } from "lucide-react";
+import { BalanceCard } from "@/ui/shared/balance-card";
 import { SettledCard } from "@/ui/shared/settled-card";
 import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { getToday } from "@/utils/date";
@@ -24,7 +26,6 @@ import { PeriodSelector } from "./period-selector";
 import { SettleModal } from "./settle-modal";
 import { SettlementHistory } from "./settlement-history";
 import { SettlementOptions } from "./settlement-options";
-import { SettlementOverviewCard } from "./settlement-overview-card";
 
 interface SettleUpProps {
   settlementData: SettlementPageData;
@@ -80,9 +81,9 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
 
   if (periods.length === 0) {
     return (
-      <div className="max-w-2xl mx-auto space-y-4">
-        <PageNavbar title="Settle Up" />
-        <section className="rounded-2xl bg-card border border-border/50 p-6 text-center">
+      <div className="max-w-3xl mx-auto space-y-4">
+        <PageNavbar title="Settle up" />
+        <section className="rounded-2xl bg-card p-6 text-center">
           <p className="text-sm font-semibold mb-1">{closedPeriods.length > 0
               ? "Every month is closed"
               : "Nothing to settle yet"}
@@ -91,7 +92,7 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
             Balances appear here when your group has open expenses.
           </p>
           <Link href="/expenses" className={buttonVariants({ size: "sm" })}>
-            Add Expense
+            Add expense
           </Link>
         </section>
         <SettlementHistory
@@ -110,10 +111,10 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <PageNavbar title="Settle Up" />
+    <div className="max-w-3xl mx-auto">
+      <PageNavbar title="Settle up" />
 
-      <div className="space-y-4">
+      <div className="space-y-6">
         <PeriodSelector
           periods={periods}
           balances={balances}
@@ -132,13 +133,22 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
             people={people}
           />
         ) : (
-          <>
-            <SettlementOverviewCard
-              balance={computeUserBalance(shownBalances, currentUserMemberId)}
-              balances={shownBalances}
-              periodLabel={periodLabel}
-            />
+          <BalanceCard
+            balance={computeUserBalance(shownBalances, currentUserMemberId)}
+            debts={suggestions.filter(
+              (s) =>
+                s.from === currentUserMemberId || s.to === currentUserMemberId,
+            )}
+            members={members}
+            currentMemberId={currentUserMemberId}
+            people={people}
+            period={periodLabel}
+            progress={getSettlementProgress(shownBalances)}
+          />
+        )}
 
+        <div className="space-y-6">
+          <div className="space-y-6">
             <SettlementOptions
               suggestions={suggestions}
               members={members}
@@ -146,38 +156,37 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
               isAdmin={isAdmin}
               onSettle={setConfirmTarget}
             />
-          </>
-        )}
+            <Button
+              variant="outline"
+              onClick={() => setManualModalOpen(true)}
+              className="w-full"
+            >
+              <PlusIcon className="size-4" />
+              Record another payment
+            </Button>
+            {isAdmin && (
+              <CloseMonth
+                groupId={groupId}
+                period={selectedPeriod}
+                balances={shownBalances}
+              />
+            )}
+          </div>
+          <div className="space-y-6">
+            <SettlementHistory
+              groupId={groupId}
+              settlements={settlements}
+              members={members}
+              isAdmin={isAdmin}
+            />
 
-        <Button
-            variant="outline"
-            onClick={() => setManualModalOpen(true)}
-            className="w-full h-11 rounded-xl"
-          >
-            <PlusIcon className="size-4" />
-            Record Custom Settlement
-          </Button>
-
-        {isAdmin && (
-          <CloseMonth
-            groupId={groupId}
-            period={selectedPeriod}
-            balances={shownBalances}
-          />
-        )}
-
-        <SettlementHistory
-          groupId={groupId}
-          settlements={settlements}
-          members={members}
-          isAdmin={isAdmin}
-        />
-
-        <ClosedMonths
-          groupId={groupId}
-          periods={closedPeriods}
-          isAdmin={isAdmin}
-        />
+            <ClosedMonths
+              groupId={groupId}
+              periods={closedPeriods}
+              isAdmin={isAdmin}
+            />
+          </div>
+        </div>
       </div>
 
       <SettleModal

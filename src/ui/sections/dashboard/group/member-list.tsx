@@ -18,7 +18,7 @@ import {
 import { formatMoney } from "@/utils/money";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Section } from "./section";
+import { SettingsRow } from "@/ui/shared/settings-row";
 
 type MemberListProps = Pick<ManageGroupData, "group" | "me" | "members">;
 
@@ -47,7 +47,7 @@ export function MemberList({ group, me, members }: MemberListProps) {
   const isOwner = isGroupOwner(me.role);
 
   return (
-    <Section
+    <SettingsRow
       title={`${members.length} ${members.length === 1 ? "member" : "members"}`}
     >
       <ul className="divide-y divide-border">
@@ -86,7 +86,7 @@ export function MemberList({ group, me, members }: MemberListProps) {
               </div>
 
               {canManage && isOpen && (
-                <div className="flex flex-wrap gap-2 mt-3 sm:pl-13">
+                <div className="flex flex-wrap gap-2 mt-3 pl-13">
                   {isOwner && (
                     <>
                       <ConfirmDialog
@@ -165,6 +165,6 @@ export function MemberList({ group, me, members }: MemberListProps) {
           );
         })}
       </ul>
-    </Section>
+    </SettingsRow>
   );
 }

@@ -23,8 +23,8 @@ export default async function HistoryPage({
 
   return (
     <div className="max-w-3xl mx-auto">
-      <PageNavbar title="Change history" />
-      <section className="rounded-2xl bg-card border border-border/50 px-4">
+      <PageNavbar title="Change history" hasBack />
+      <section className="rounded-2xl bg-card px-5">
         {entries.length > 0 ? (
           <ActivityLogList
             entries={entries}

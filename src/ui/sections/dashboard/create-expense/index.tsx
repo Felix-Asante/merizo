@@ -11,6 +11,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ExpenseInfoSection } from "./expense-info-section";
 import { ExpenseOptions } from "./expense-options";
+import { ExpenseReceipt } from "./expense-receipt";
 import { SubmitButton } from "./submit-button";
 import type { ExpenseFormData } from "@/types/expenses";
 import { useCurrency } from "@/hooks/use-currency";
@@ -120,7 +121,7 @@ export function ExpenseForm({ data }: { data: ExpenseFormData }) {
 
       if (!expense) saveLastChoices(groupId, values);
       setIsSuccess(true);
-      toast.success(expense ? "Expense updated" : "Expense added successfully!");
+      toast.success(expense ? "Expense updated" : "Expense added");
       setTimeout(
         () =>
           expense
@@ -135,22 +136,34 @@ export function ExpenseForm({ data }: { data: ExpenseFormData }) {
   };
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <PageNavbar title={expense ? "Edit Expense" : "Add Expense"} />
+    <div className="max-w-3xl xl:max-w-5xl mx-auto">
+      <PageNavbar title={expense ? "Edit expense" : "Add expense"} hasBack />
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-          <ExpenseInfoSection />
-          <ExpenseOptions
-            members={members}
-            currentMemberId={currentMemberId}
-            defaultOpen={!!expense}
-          />
-          <SubmitButton
-            isLoading={form.formState.isSubmitting}
-            isEditing={!!expense}
-            isSuccess={isSuccess}
-          />
+        <form
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="grid grid-cols-1 gap-10 items-start xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-14"
+        >
+          <div className="space-y-8">
+            <ExpenseInfoSection />
+            <ExpenseOptions
+              members={members}
+              currentMemberId={currentMemberId}
+              defaultOpen={!!expense}
+            />
+            <div className="hidden lg:block">
+              <SubmitButton isEditing={!!expense} isSuccess={isSuccess} />
+            </div>
+          </div>
+          <div className="xl:sticky xl:top-8">
+            <ExpenseReceipt
+              members={members}
+              currentMemberId={currentMemberId}
+            />
+          </div>
+          <div className="contents lg:hidden">
+            <SubmitButton isEditing={!!expense} isSuccess={isSuccess} />
+          </div>
         </form>
       </Form>
     </div>

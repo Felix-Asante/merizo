@@ -10,7 +10,7 @@ import type { ExpenseFormValues } from "@/validation/expense-validation";
 
 export function ExpenseInfoSection() {
   return (
-    <section className="rounded-2xl bg-card border border-border/50 p-4 space-y-4">
+    <section className="space-y-8">
       <AmountInput />
 
       <div className="space-y-3">
@@ -37,8 +37,8 @@ function AmountInput() {
       name="amount"
       render={({ field }) => (
         <FormItem>
-          <div className="flex items-center justify-center gap-1 py-6">
-            <span className="text-4xl font-bold text-muted-foreground/40">
+          <div className="flex items-baseline gap-3 rounded-2xl bg-card px-6 py-8 focus-within:ring-2 focus-within:ring-ring/60">
+            <span className="text-2xl font-medium text-muted-foreground">
               {symbol}
             </span>
             <input
@@ -61,10 +61,10 @@ function AmountInput() {
               }}
               aria-label="Amount"
               placeholder={(0).toFixed(decimals)}
-              className="text-4xl font-bold bg-transparent outline-none w-full text-center max-w-[200px]"
+              className="text-5xl font-semibold tracking-tight tabular-nums bg-transparent outline-none w-full min-w-0 placeholder:text-muted-foreground/40"
             />
           </div>
-          <FormMessage className="text-center" />
+          <FormMessage />
         </FormItem>
       )}
     />

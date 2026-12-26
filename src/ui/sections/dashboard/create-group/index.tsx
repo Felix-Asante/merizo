@@ -1,5 +1,4 @@
 "use client";
-"use memo";
 import { setActiveGroupClient } from "@/services/groups/groups-service-client";
 import { inviteMembers } from "@/services/groups/invite-actions";
 import { createGroup } from "@/services/groups/groups-service-server";
@@ -17,6 +16,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { GroupDetailsSection } from "./group-details-section";
+import { BillIllustration } from "@/ui/shared/bill-illustration";
 import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { InviteMembersSection } from "./invite-members-section";
 import { CreateGroupSubmitButton } from "./submit-button";
@@ -24,7 +24,7 @@ import { Logger } from "@/lib/logger";
 
 const logger = new Logger("CreateGroupPage");
 
-export function CreateGroup() {
+export function CreateGroup({ userName }: { userName: string }) {
   const router = useRouter();
   const [isSuccess, setIsSuccess] = useState(false);
   const form = useForm<CreateGroupFormValues>({
@@ -62,7 +62,7 @@ export function CreateGroup() {
         return;
       }
       setIsSuccess(true);
-      toast.success("Group created successfully!");
+      toast.success("Group created");
       if (result.data) {
         await setActiveGroupClient(result.data.id);
         if (data.memberEmails.length > 0) {
@@ -83,18 +83,31 @@ export function CreateGroup() {
     }
   };
 
+  const name = form.watch("name").trim();
+
   return (
-    <div className="max-w-2xl mx-auto">
-      <PageNavbar title="Create Group" />
+    <div className="max-w-3xl mx-auto">
+      <PageNavbar title="Create a group" hasBack />
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-          <GroupDetailsSection />
-          <InviteMembersSection />
-          <CreateGroupSubmitButton
-            isLoading={createGroupMutation.isPending}
-            isSuccess={isSuccess}
-          />
+        <form
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="grid grid-cols-1 gap-8 items-start lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8"
+        >
+          <div className="space-y-8">
+            <GroupDetailsSection />
+            <InviteMembersSection />
+            <CreateGroupSubmitButton isSuccess={isSuccess} />
+          </div>
+          <aside className="hidden lg:block rounded-2xl bg-night overflow-hidden pt-8 text-center">
+            <p className="px-6 font-display text-2xl font-medium break-words">
+              {name || "Your new group"}
+            </p>
+            <p className="mt-2 px-6 text-sm text-foreground/75">
+              The bill splits as people join
+            </p>
+            <BillIllustration people={[userName]} className="w-full mt-6" />
+          </aside>
         </form>
       </Form>
     </div>

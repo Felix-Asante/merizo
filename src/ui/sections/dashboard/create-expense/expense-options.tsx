@@ -12,7 +12,6 @@ import { useFormContext } from "react-hook-form";
 import { PaidBySection } from "./paid-by-section";
 import { SplitBetweenSection } from "./split-between-section";
 import { SplitMethodSection } from "./split-method-section";
-import { SplitPreview } from "./split-preview";
 
 const METHOD_TEXT = {
   equal: "split equally",
@@ -65,19 +64,19 @@ export function ExpenseOptions({
         : `${count} people`;
 
   return (
-    <>
+    <section className="rounded-2xl bg-card">
       <button
         type="button"
         aria-expanded={showOptions}
         onClick={() => setIsOpen(!showOptions)}
-        className="w-full flex items-center gap-3 rounded-2xl bg-card border border-border/50 p-4 text-left hover:bg-accent/50 transition-colors"
+        className="w-full flex items-center gap-4 rounded-2xl px-6 py-5 text-left hover:bg-accent transition-colors"
       >
         <span className="flex-1 min-w-0">
-          <span className="block text-sm">
+          <span className="block text-base">
             Paid by <strong>{name(paidById)}</strong>, {METHOD_TEXT[method]}{" "}
             between <strong>{people}</strong>
           </span>
-          <span className="block text-xs text-muted-foreground mt-1">
+          <span className="block text-sm text-muted-foreground mt-1">
             {date && formatDate(date)}
             {method === "equal" && amount > 0 && count > 1 && (
               <>
@@ -87,7 +86,7 @@ export function ExpenseOptions({
             )}
           </span>
         </span>
-        <span className="text-xs text-primary font-medium">
+        <span className="text-sm text-primary font-medium">
           {showOptions ? "Hide" : "Change"}
         </span>
         <ChevronDownIcon
@@ -99,17 +98,18 @@ export function ExpenseOptions({
       </button>
 
       {showOptions && (
-        <>
-          <PaidBySection members={members} />
-          <SplitBetweenSection members={members} />
+        <div className="border-t px-6 py-7 space-y-8">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <PaidBySection members={members} />
+            <SplitBetweenSection members={members} />
+          </div>
           <SplitMethodSection members={members} />
-          <SplitPreview members={members} currentUserId={currentMemberId} />
-          <div className="grid grid-cols-2 gap-3 rounded-2xl bg-card border border-border/50 p-4">
+          <div className="grid grid-cols-2 gap-4">
             <FormInput name="date" label="Date" type="date" />
             <FormInput name="note" label="Note" placeholder="Optional" />
           </div>
-        </>
+        </div>
       )}
-    </>
+    </section>
   );
 }

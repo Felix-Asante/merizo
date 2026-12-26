@@ -9,7 +9,7 @@ export function LogoutButton() {
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline" className="w-full h-11 rounded-xl">
+        <Button variant="outline">
           <LogOutIcon className="size-4" />
           Log out
         </Button>

@@ -1,12 +1,12 @@
 # Merizo
 
-**Shared household expense tracking.** Track shared expenses and bills with your household or friends—simple, secure, and free.
+**Split bills with anyone.** Track shared expenses with friends, on trips or at home—simple, secure, and free.
 
 ---
 
 ## Features
 
-- **Groups** — Create groups, invite via code, switch between households
+- **Groups** — Create groups, invite via code, switch between them
 - **Expenses** — Add expenses with custom splits (equal, exact amounts, percentages)
 - **Settle up** — View who owes whom and record settlements
 - **Activity** — Timeline of expenses and settlements per group

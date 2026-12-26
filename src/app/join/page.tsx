@@ -18,7 +18,14 @@ export default async function JoinPage({
   if (!user) redirect(getJoinPath(code, "/login"));
 
   const invite = await resolveInvite(groupRepo, membershipRepo, code);
-  if (!invite) return <JoinGroup code={code} group={null} status="invalid" />;
+  if (!invite) return (
+      <JoinGroup
+        code={code}
+        group={null}
+        status="invalid"
+        email={user.email}
+      />
+    );
 
   const { group, personalInviteId } = invite;
   const [member, request] = await Promise.all([
@@ -29,6 +36,7 @@ export default async function JoinPage({
   return (
     <JoinGroup
       code={code}
+      email={user.email}
       group={{ id: group.id, name: group.name }}
       status={
         member

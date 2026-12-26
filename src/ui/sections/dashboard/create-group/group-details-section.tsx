@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { getGroupTypeIcon } from "@/config/group-type-icons";
+import { createElement, useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { SearchIcon, ChevronDownIcon, CheckIcon } from "lucide-react";
 import { Popover } from "radix-ui";
@@ -15,7 +16,7 @@ import { GROUP_TYPES, CURRENCIES } from "@/config/constants";
 
 export function GroupDetailsSection() {
   return (
-    <section className="rounded-2xl bg-card border border-border/50 p-4 space-y-4">
+    <section className="space-y-6">
       <GroupNameInput />
       <GroupTypeSelector />
       <CurrencySelector />
@@ -27,8 +28,8 @@ export function GroupNameInput() {
   return (
     <FormInput
       name="name"
-      label="Group Name"
-      placeholder="e.g. Apartment 4B, Trip to Barcelona"
+      label="Group name"
+      placeholder="e.g. Trip to Barcelona, Friday dinners"
     />
   );
 }
@@ -40,10 +41,10 @@ export function GroupTypeSelector() {
   return (
     <div>
       <label className="text-sm font-medium mb-2 block">
-        Group Type{" "}
+        What&apos;s it for?{" "}
         <span className="text-muted-foreground font-normal">(optional)</span>
       </label>
-      <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-wrap gap-2">
         {GROUP_TYPES.map((type) => (
           <button
             key={type.value}
@@ -57,13 +58,13 @@ export function GroupTypeSelector() {
               )
             }
             className={cn(
-              "flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap border",
+              "flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-sm font-medium transition-colors whitespace-nowrap border",
               selectedType === type.value
-                ? "bg-primary/10 border-primary/30 text-primary"
-                : "bg-card border-border/50 text-muted-foreground hover:bg-accent",
+                ? "bg-foreground border-foreground text-background"
+                : "border-input text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
-            <span>{type.emoji}</span>
+            {createElement(getGroupTypeIcon(type.value), { className: "size-4" })}
             <span>{type.label}</span>
           </button>
         ))}
@@ -98,7 +99,7 @@ export function CurrencySelector() {
         const trigger = (
           <button
             type="button"
-            className="w-full flex items-center justify-between p-3 rounded-xl border border-border/50 hover:bg-accent/50 transition-colors"
+            className="w-full flex items-center justify-between p-3 rounded-[10px] border border-input hover:bg-accent/50 transition-colors"
           >
             <span className="text-sm font-medium">
               {selected
@@ -173,7 +174,7 @@ export function CurrencySelector() {
                 <Popover.Trigger asChild>{trigger}</Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Content
-                    className="z-50 w-[320px] rounded-2xl bg-card border border-border/50 shadow-xl overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+                    className="z-50 w-[320px] rounded-2xl bg-card shadow-xl overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
                     sideOffset={8}
                     align="start"
                   >

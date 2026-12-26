@@ -42,11 +42,11 @@ export default async function ActivityRoute({
   const button = buttonVariants({ variant: "outline", size: "sm" });
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="max-w-3xl mx-auto">
       <PageNavbar title="Activity">
         <Link
           href="/history"
-          className="text-sm text-primary font-medium hover:underline"
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           Change history
         </Link>
@@ -63,7 +63,7 @@ export default async function ActivityRoute({
             currentMemberId={data.currentMemberId}
           />
         ) : (
-          <div className="rounded-2xl bg-card border border-border/50 py-10 px-4 text-center">
+          <div className="rounded-2xl bg-card py-10 px-4 text-center">
             <p className="text-sm font-medium mb-1">
               {hasFilters ? "Nothing matches" : "No activity yet"}
             </p>
@@ -73,7 +73,7 @@ export default async function ActivityRoute({
                 : "Expenses and payments will appear here."}
             </p>
             <Link href={hasFilters ? "/activity" : "/expenses"} className={button}>
-              {hasFilters ? "Clear filters" : "Add Expense"}
+              {hasFilters ? "Clear filters" : "Add expense"}
             </Link>
           </div>
         )}

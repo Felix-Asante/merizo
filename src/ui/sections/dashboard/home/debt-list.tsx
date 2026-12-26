@@ -21,7 +21,7 @@ export function DebtList({ data }: { data: DashboardData }) {
   if (debts.length === 0) return null;
 
   return (
-    <section className="rounded-2xl bg-card border border-border/50 px-4 divide-y divide-border">
+    <section className="rounded-2xl bg-card px-4 divide-y">
       {debts.map((debt) => {
         const isOwing = debt.from === currentMemberId;
         const otherId = isOwing ? debt.to : debt.from;
@@ -39,7 +39,7 @@ export function DebtList({ data }: { data: DashboardData }) {
               <p
                 className={cn(
                   "text-sm font-semibold tabular-nums",
-                  isOwing ? "text-red-400" : "text-emerald-400",
+                  isOwing ? "text-negative" : "text-positive",
                 )}
               >
                 {format(debt.amount)}
@@ -48,7 +48,7 @@ export function DebtList({ data }: { data: DashboardData }) {
             <Button
               size="sm"
               variant={isOwing ? "default" : "outline"}
-              className="rounded-xl"
+              className="rounded-[10px]"
               aria-label={`Settle with ${name}`}
               onClick={() => setSelected(debt)}
             >
