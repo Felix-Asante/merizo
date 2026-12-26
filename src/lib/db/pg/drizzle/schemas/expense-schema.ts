@@ -26,6 +26,7 @@ export const splitType = pgEnum("split_type", [
   "equal",
   "exact",
   "custom",
+  "shares",
 ]);
 
 /** An expense that adds itself again every week, month or year. */
@@ -100,6 +101,8 @@ export const expenseSplit = pgTable("expense_split", {
     .references(() => member.id),
   amount: numeric("amount").notNull(),
   percentage: numeric("percentage"),
+  // How many shares this person takes, when split by shares
+  shares: integer("shares"),
 });
 
 export const monthlyPeriods = pgTable(

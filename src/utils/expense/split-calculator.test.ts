@@ -57,6 +57,9 @@ test("bad expenses are rejected", () => {
     { participantIds: ["a", "a"] },
     { splitMethod: "exact", customSplits: { a: 10, b: 10, c: 10 } },
     { splitMethod: "exact", customSplits: { a: 150, b: -50, c: 0 } },
+    { splitMethod: "shares", customSplits: { a: 0, b: 0, c: 0 } },
+    { splitMethod: "shares", customSplits: { a: 1.5, b: 1, c: 1 } },
+    { splitMethod: "shares", customSplits: { a: 1e300, b: 1, c: 1 } },
   ]) {
     assert.ok(!expenseSchema.safeParse(expense(over)).success, JSON.stringify(over));
   }
@@ -71,4 +74,24 @@ test("yen splits stay whole", () => {
   );
   assert.ok(splits.every((s) => Number.isInteger(s.amount)));
   assert.equal(splits.reduce((sum, s) => sum + s.amount, 0), 100);
+});
+
+test("shares split the amount in proportion and lose nothing", () => {
+  const split = (amount: number, shares: Record<string, number>, decimals = 2) =>
+    normalizeSplitsToTotal(
+      calculateSplits(amount, Object.keys(shares), "shares", shares),
+      amount,
+      decimals,
+    ).map((s) => s.amount);
+
+  assert.deepEqual(split(90, { a: 2, b: 1 }), [60, 30]);
+  assert.deepEqual(split(100, { a: 1, b: 1, c: 1 }), [33.33, 33.33, 33.34]);
+  assert.deepEqual(split(100, { a: 2, b: 0, c: 1 }, 0), [67, 0, 33]);
+  assert.deepEqual(split(50, { a: 0, b: 0 }), []);
+  const shares = { a: 2, b: 1, c: 0 };
+  assert.ok(
+    expenseSchema.safeParse(
+      expense({ splitMethod: "shares", customSplits: shares }),
+    ).success,
+  );
 });

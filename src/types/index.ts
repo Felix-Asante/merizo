@@ -10,7 +10,7 @@ export type CurrencyOption = {
   name: string;
 };
 
-export type SplitMethod = "equal" | "exact" | "percentage";
+export type SplitMethod = "equal" | "exact" | "percentage" | "shares";
 
 export type SplitResult = {
   memberId: string;

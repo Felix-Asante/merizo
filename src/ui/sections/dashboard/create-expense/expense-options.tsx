@@ -19,6 +19,7 @@ const METHOD_TEXT = {
   equal: "split equally",
   exact: "split by exact amounts",
   percentage: "split by percentage",
+  shares: "split by shares",
 };
 
 interface ExpenseOptionsProps {

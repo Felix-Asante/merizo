@@ -100,6 +100,10 @@ export async function prepareExpense(
           body.splitMethod === "percentage"
             ? String(body.customSplits[split.memberId] ?? 0)
             : null,
+        shares:
+          body.splitMethod === "shares"
+            ? (body.customSplits[split.memberId] ?? 0)
+            : null,
       })),
   };
 }

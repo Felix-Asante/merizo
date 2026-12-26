@@ -19,7 +19,7 @@ import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { createExpense, updateExpense } from "@/services/expenses/expense-actions";
 import { updateRecurringExpense } from "@/services/expenses/recurring-actions";
 import { Logger } from "@/lib/logger";
-import { distributeEvenly } from "@/utils/expense/split-calculator";
+import { getStartingSplits } from "@/utils/expense/split-calculator";
 import { getToday } from "@/utils/date";
 import type { RepeatFrequency } from "@/utils/expense/recurrence";
 import { useRouter } from "next/navigation";
@@ -87,8 +87,8 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
     if (members.some((m) => m.id === last?.paidById)) {
       form.setValue("paidById", last!.paidById);
     }
-    if (last?.splitMethod === "percentage") {
-      form.setValue("splitMethod", "percentage");
+    if (last?.splitMethod === "percentage" || last?.splitMethod === "shares") {
+      form.setValue("splitMethod", last.splitMethod);
     }
   }, [expense, form, groupId, members]);
 
@@ -112,9 +112,16 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
 
     if (!needsInit) return;
 
+    const starting = getStartingSplits(
+      splitMethod,
+      amount,
+      participants,
+      decimals,
+    );
     form.setValue(
       "customSplits",
-      distributeEvenly(splitMethod === "exact" ? amount : 100, participants, splitMethod === "exact" ? decimals : 2),
+      // Shares don't have to add up, so someone new leaves the others as they are
+      splitMethod === "shares" ? { ...starting, ...currentSplits } : starting,
       { shouldValidate: true },
     );
   }, [splitMethod, participantIds, amount, decimals, form]);

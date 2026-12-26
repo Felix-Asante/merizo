@@ -92,6 +92,13 @@
       "when": 1798282618598,
       "tag": "0012_expense_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798284573590,
+      "tag": "0013_split_by_shares",
+      "breakpoints": true
     }
   ]
 }

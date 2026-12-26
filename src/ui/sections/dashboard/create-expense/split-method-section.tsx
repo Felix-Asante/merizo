@@ -3,14 +3,20 @@
 import { cleanAmountInput } from "@/utils/money";
 import { useCurrency } from "@/hooks/use-currency";
 import type { ExpenseMember } from "@/types/expenses";
+import { Button } from "@/ui/base/button";
 import { Input } from "@/ui/base/input";
 import { UserAvatar } from "@/ui/shared/avatar";
 import { Tab } from "@/ui/shared/tab";
 import { cn } from "@/ui/utils";
-import { distributeEvenly, getSplitTotal } from "@/utils/expense/split-calculator";
+import {
+  calculateSplits,
+  getSplitTotal,
+  getStartingSplits,
+  normalizeSplitsToTotal,
+} from "@/utils/expense/split-calculator";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
 import { AnimatePresence, motion } from "framer-motion";
-import { SearchIcon } from "lucide-react";
+import { MinusIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import type { SplitMethod } from "@/types";
@@ -20,6 +26,7 @@ const SPLIT_METHOD_OPTIONS: { value: SplitMethod; label: string }[] = [
   { value: "equal", label: "Equal" },
   { value: "exact", label: "Exact" },
   { value: "percentage", label: "Percent" },
+  { value: "shares", label: "Shares" },
 ];
 
 interface SplitMethodSectionProps {
@@ -42,19 +49,16 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
 
   const handleMethodChange = (method: SplitMethod) => {
     setValue("splitMethod", method);
-    if (method === "equal") {
-      setValue("customSplits", {}, { shouldValidate: true });
-    } else {
-      setValue(
-        "customSplits",
-        distributeEvenly(
-          method === "exact" ? amount : 100,
-          participants.map((m) => m.id),
-          method === "exact" ? decimals : 2,
-        ),
-        { shouldValidate: true },
-      );
-    }
+    setValue(
+      "customSplits",
+      getStartingSplits(
+        method,
+        amount,
+        participants.map((m) => m.id),
+        decimals,
+      ),
+      { shouldValidate: true },
+    );
   };
 
   const updateCustomSplit = (memberId: string, value: number) => {
@@ -118,6 +122,15 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
               onDistribute={handleDistribute}
             />
           )}
+
+          {splitMethod === "shares" && (
+            <ShareInputs
+              participants={participants}
+              customSplits={customSplits}
+              onUpdate={updateCustomSplit}
+              amount={amount}
+            />
+          )}
         </motion.div>
       </AnimatePresence>
 
@@ -144,6 +157,90 @@ function EqualPreview({ amount, count }: { amount: number; count: number }) {
       <p className="text-sm text-muted-foreground mt-1">
         per person &middot; {count} {count === 1 ? "person" : "people"}
       </p>
+    </div>
+  );
+}
+
+function ShareInputs({
+  participants,
+  customSplits,
+  onUpdate,
+  amount,
+}: {
+  participants: ExpenseMember[];
+  customSplits: Record<string, number>;
+  onUpdate: (id: string, value: number) => void;
+  amount: number;
+}) {
+  const { currentUser } = useCurrentUser();
+  const { format, decimals } = useCurrency();
+  const amounts = new Map(
+    normalizeSplitsToTotal(
+      calculateSplits(
+        amount,
+        participants.map((m) => m.id),
+        "shares",
+        customSplits,
+      ),
+      amount,
+      decimals,
+    ).map((s) => [s.memberId, s.amount]),
+  );
+
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-muted-foreground text-pretty">
+        Someone with 2 shares pays twice as much as someone with 1. Good for
+        couples, or people who stayed longer.
+      </p>
+      <ul className="max-h-[26rem] overflow-y-auto space-y-3 -m-1 p-1">
+        {participants.map((member) => {
+          const shares = customSplits[member.id] ?? 0;
+          return (
+            <li
+              key={member.id}
+              className="flex flex-wrap items-center gap-x-3 gap-y-2"
+            >
+              <UserAvatar name={member.name} size="sm" />
+              <div className="flex-1 min-w-28">
+                <p className="text-sm font-medium break-words">
+                  {member.userId === currentUser?.id ? "You" : member.name}
+                </p>
+                <p className="text-sm text-muted-foreground tabular-nums">
+                  {format(amounts.get(member.id) ?? 0)}
+                </p>
+              </div>
+              <div className="ml-auto flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={`One share less for ${member.name}`}
+                  disabled={shares < 1}
+                  onClick={() => onUpdate(member.id, shares - 1)}
+                >
+                  <MinusIcon className="size-4" />
+                </Button>
+                <SplitInput
+                  label={`Shares for ${member.name}`}
+                  value={shares}
+                  decimals={0}
+                  onChange={(value) => onUpdate(member.id, value)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={`One share more for ${member.name}`}
+                  onClick={() => onUpdate(member.id, shares + 1)}
+                >
+                  <PlusIcon className="size-4" />
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -253,7 +350,8 @@ function SplitInput({
 }: {
   label: string;
   value: number;
-  suffix: string;
+  /** Without one, the field is small and centered. */
+  suffix?: string;
   decimals: number;
   onChange: (value: number) => void;
 }) {
@@ -262,7 +360,7 @@ function SplitInput({
   const shown = (parseFloat(text) || 0) === value ? text : String(value);
 
   return (
-    <div className="relative w-36 shrink-0">
+    <div className={cn("relative shrink-0", suffix ? "w-36" : "w-11")}>
       <Input
         type="text"
         inputMode="decimal"
@@ -275,11 +373,16 @@ function SplitInput({
             onChange(parseFloat(raw) || 0);
           }
         }}
-        className="h-11 pr-12 text-right tabular-nums"
+        className={cn(
+          "tabular-nums",
+          suffix ? "h-11 pr-12 text-right" : "h-9 px-1 text-center",
+        )}
       />
-      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-        {suffix}
-      </span>
+      {suffix && (
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+          {suffix}
+        </span>
+      )}
     </div>
   );
 }

@@ -271,7 +271,9 @@ export async function getExpenseFormData(
         ? "equal"
         : expense.splitType === "percentage" && hasPercentages
           ? "percentage"
-          : "exact";
+          : expense.splitType === "shares"
+            ? "shares"
+            : "exact";
 
     return {
       groupId,
@@ -298,7 +300,11 @@ export async function getExpenseFormData(
                   splits.map((s) => [
                     s.memberId,
                     Number(
-                      splitMethod === "percentage" ? s.percentage : s.amount,
+                      splitMethod === "percentage"
+                        ? s.percentage
+                        : splitMethod === "shares"
+                          ? s.shares
+                          : s.amount,
                     ),
                   ]),
                 ),

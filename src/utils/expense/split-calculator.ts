@@ -18,6 +18,25 @@ export function normalizeSplitsToTotal(
   }));
 }
 
+/** What each person starts with after choosing a way to split. */
+export function getStartingSplits(
+  method: SplitMethod,
+  amount: number,
+  ids: string[],
+  decimals: number,
+): Record<string, number> {
+  switch (method) {
+    case "equal":
+      return {};
+    case "exact":
+      return distributeEvenly(amount, ids, decimals);
+    case "percentage":
+      return distributeEvenly(100, ids);
+    case "shares":
+      return Object.fromEntries(ids.map((id) => [id, 1]));
+  }
+}
+
 /** Splits a total into rounded parts that add up to it exactly. */
 export function distributeEvenly(
   total: number,
@@ -56,6 +75,14 @@ export function calculateSplits(
         memberId: id,
         amount: (totalAmount * (customSplits[id] ?? 0)) / 100,
       }));
+    case "shares": {
+      const count = getSplitTotal(participantIds, customSplits);
+      if (count === 0) return [];
+      return participantIds.map((id) => ({
+        memberId: id,
+        amount: (totalAmount * (customSplits[id] ?? 0)) / count,
+      }));
+    }
   }
 }
 

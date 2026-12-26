@@ -3,6 +3,8 @@ import { REPEAT_FREQUENCIES } from "@/utils/expense/recurrence";
 import { z } from "zod";
 import { INPUT_REQUIRED_INVALID_ERROR_MESSAGE } from "./validation-helpers";
 
+const MAX_SHARES = 1000;
+
 export const expenseSchema = z
   .object({
     title: z
@@ -22,7 +24,7 @@ export const expenseSchema = z
       .array(z.string(INPUT_REQUIRED_INVALID_ERROR_MESSAGE))
       .min(1, "Select at least one participant")
       .refine((ids) => new Set(ids).size === ids.length, "Duplicate participant"),
-    splitMethod: z.enum(["equal", "exact", "percentage"]),
+    splitMethod: z.enum(["equal", "exact", "percentage", "shares"]),
     customSplits: z.record(z.string(), z.number().min(0)),
     repeat: z.enum(REPEAT_FREQUENCIES).nullish(),
     category: z.enum(
@@ -56,6 +58,18 @@ export const expenseSchema = z
           message: `Must total 100% (currently ${sum.toFixed(1)}%)`,
           path: ["customSplits"],
         });
+      }
+    }
+
+    if (data.splitMethod === "shares") {
+      const shares = data.participantIds.map((id) => data.customSplits[id] ?? 0);
+      const message = !shares.every((n) => Number.isInteger(n) && n <= MAX_SHARES)
+        ? `Use whole numbers up to ${MAX_SHARES}`
+        : !shares.some((n) => n > 0)
+          ? "Give at least one person a share"
+          : null;
+      if (message) {
+        ctx.addIssue({ code: "custom", message, path: ["customSplits"] });
       }
     }
   });
