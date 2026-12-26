@@ -20,6 +20,11 @@ import {
 } from "@/validation/settlement-validation";
 import { revalidatePath } from "next/cache";
 import { isGroupAdmin } from "@/utils/group/permissions";
+import { sendLater } from "@/lib/email/send-later";
+import {
+  notifyPayer,
+  notifyReceiver,
+} from "@/services/notifications/payment-notifications";
 import { assertGroupMembers, assertOpenPeriod } from "./guards";
 
 const logger = new Logger("SettlementActions");
@@ -57,7 +62,7 @@ export async function recordSettlement(
   groupId: string,
   values: ManualSettlementFormValues,
 ): ActionResult<{ settlementIds: string[]; isConfirmed: boolean }> {
-  return runForUser("record settlement", async (userId, repos) => {
+  const result = await runForUser("record settlement", async (userId, repos) => {
     const body = manualSettlementSchema.parse(values);
     const me = await assertGroupMembers(
       repos.groups,
@@ -114,6 +119,11 @@ export async function recordSettlement(
     }
     return { settlementIds, isConfirmed };
   });
+  if (result.error === null && !result.data.isConfirmed) {
+    const { fromId, toId, amount } = values;
+    sendLater(() => notifyReceiver({ groupId, fromId, toId, amount }));
+  }
+  return result;
 }
 
 async function allocateAcrossMonths(
@@ -183,7 +193,8 @@ export async function answerPayment(
   settlementIds: string[],
   received: boolean,
 ): ActionResult<void> {
-  return runForUser("answer payment", async (userId, repos) => {
+  let payment: { fromId: string; toId: string; cents: number } | undefined;
+  const result = await runForUser("answer payment", async (userId, repos) => {
     const me = await assertGroupMembers(repos.groups, groupId, userId);
     for (const settlementId of settlementIds) {
       const [item] = await repos.expenses.getSettlementItems(
@@ -207,6 +218,11 @@ export async function answerPayment(
         : await repos.expenses.softDeleteSettlement(settlementId);
       if (!saved) throw new UserError("This payment was already answered.");
 
+      payment = {
+        fromId: item.fromMemberId,
+        toId: me.id,
+        cents: (payment?.cents ?? 0) + Math.round(Number(item.amount) * 100),
+      };
       await repos.log.add(groupId, me.id, {
         action: received ? "settlement_confirmed" : "settlement_declined",
         data: {
@@ -219,6 +235,11 @@ export async function answerPayment(
       });
     }
   });
+  if (result.error === null && !received && payment) {
+    const { fromId, toId, cents } = payment;
+    sendLater(() => notifyPayer({ groupId, fromId, toId, amount: cents / 100 }));
+  }
+  return result;
 }
 
 export async function setMonthClosed(

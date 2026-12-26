@@ -120,6 +120,13 @@
       "when": 1798287907235,
       "tag": "0016_expense_currencies",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798289046778,
+      "tag": "0017_email_notifications",
+      "breakpoints": true
     }
   ]
 }

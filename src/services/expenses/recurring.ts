@@ -62,9 +62,8 @@ async function findOpenDate(
 
 /**
  * Adds the group's repeating expenses that are due. Runs before balances or
- * expenses are read, so what people see is always complete.
- * shortcut: nothing is added until someone opens the app, add a daily job when
- * reminders or emails depend on it.
+ * expenses are read, so what people see is always complete. The daily job runs
+ * it too, for groups nobody opens.
  */
 export async function addDueExpenses(groupId: string) {
   const today = toDateString(new Date());

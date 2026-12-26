@@ -356,6 +356,7 @@ export async function getSettlementSuggestions(
           name: m.name,
           isCurrentUser: m.id === activeMember.id,
           hasLeft: !!m.leftAt,
+          isGuest: m.isGuest,
         })),
         periods: periods.filter((p) => p.status === "open"),
         closedPeriods: periods.filter((p) => p.status === "finalized"),

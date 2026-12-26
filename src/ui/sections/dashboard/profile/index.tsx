@@ -2,11 +2,21 @@ import { UserAvatar } from "@/ui/shared/avatar";
 import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { SettingsRow } from "@/ui/shared/settings-row";
 import { ChangePasswordForm } from "./change-password-form";
+import type { EmailPreferences as Preferences } from "@/lib/db/pg/drizzle/notification-repo";
 import { DeleteAccountButton } from "./delete-account-button";
+import { EmailPreferences } from "./email-preferences";
 import { LogoutButton } from "./logout-button";
 import { ProfileNameForm } from "./profile-name-form";
 
-export function ProfilePage({ name, email }: { name: string; email: string }) {
+export function ProfilePage({
+  name,
+  email,
+  preferences,
+}: {
+  name: string;
+  email: string;
+  preferences: Preferences;
+}) {
   return (
     <div className="max-w-3xl mx-auto">
       <PageNavbar title="Profile">
@@ -23,6 +33,10 @@ export function ProfilePage({ name, email }: { name: string; email: string }) {
 
       <SettingsRow title="Name" text="How people in your groups see you.">
         <ProfileNameForm name={name} />
+      </SettingsRow>
+
+      <SettingsRow title="Emails" text="What we write to you about.">
+        <EmailPreferences initial={preferences} />
       </SettingsRow>
 
       <SettingsRow

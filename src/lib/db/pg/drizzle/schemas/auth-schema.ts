@@ -8,6 +8,10 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
+  // Which emails they want
+  emailPayments: boolean("email_payments").default(true).notNull(),
+  emailSummary: boolean("email_summary").default(true).notNull(),
+  summarySentAt: timestamp("summary_sent_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()

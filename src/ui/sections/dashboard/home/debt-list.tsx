@@ -5,6 +5,7 @@ import { useSettle } from "@/hooks/use-settle";
 import { ALL_MONTHS, type CombinedSuggestion } from "@/lib/settlement-engine";
 import type { DashboardData } from "@/types";
 import { Button } from "@/ui/base/button";
+import { RemindButton } from "@/ui/shared/remind-button";
 import { UserAvatar } from "@/ui/shared/avatar";
 import { cn } from "@/ui/utils";
 import { getToday } from "@/utils/date";
@@ -36,14 +37,23 @@ export function DebtList({ data }: { data: DashboardData }) {
               <p className="text-sm font-medium truncate">
                 {isOwing ? `You owe ${name}` : `${name} owes you`}
               </p>
-              <p
-                className={cn(
-                  "text-sm font-semibold tabular-nums",
-                  isOwing ? "text-negative" : "text-positive",
+              <div className="flex flex-wrap items-center gap-x-3">
+                <p
+                  className={cn(
+                    "text-sm font-semibold tabular-nums",
+                    isOwing ? "text-negative" : "text-positive",
+                  )}
+                >
+                  {format(debt.amount)}
+                </p>
+                {!isOwing && (
+                  <RemindButton
+                    groupId={groupId}
+                    debtor={members.find((m) => m.id === otherId)}
+                    amount={debt.amount}
+                  />
                 )}
-              >
-                {format(debt.amount)}
-              </p>
+              </div>
             </div>
             <Button
               size="sm"

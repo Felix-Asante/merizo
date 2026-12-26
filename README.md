@@ -61,9 +61,11 @@ cp .env.example .env
 | `RESEND_API_KEY` | Production only. API key from [Resend](https://resend.com/) |
 | `EMAIL_FROM` | Production only. Sender, e.g. `Merizo <hello@your-domain.com>`. The domain must be verified in Resend |
 
-The server won't start if one of these is missing.
+| `CRON_SECRET` | Production only, optional. Protects the daily job, see [Deployment](#deployment) |
 
-In development, invitation and password reset emails aren't sent. They're written to `temp/emails.log`, including the links.
+The server won't start if one of the others is missing.
+
+In development, emails aren't sent. They're written to `temp/emails.log`, including the links.
 
 ### 3. Database
 
@@ -136,7 +138,8 @@ src/
 
 - **Database** — Use a managed PostgreSQL instance (e.g. Vercel Postgres, Neon, Supabase, RDS).
 - **App** — Build with `bun run build` and run `bun run start`, or deploy to [Vercel](https://vercel.com/) (recommended for Next.js).
-- **Env** — Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your production URL), `RESEND_API_KEY` and `EMAIL_FROM`.
+- **Env** — Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your production URL), `RESEND_API_KEY`, `EMAIL_FROM` and `CRON_SECRET`.
+- **Daily job** — Have your host call `GET /api/cron/daily` once a day with the header `Authorization: Bearer <CRON_SECRET>`. It adds repeating expenses and sends the weekly summary. Without it, no summaries go out.
 
 ---
 

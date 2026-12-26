@@ -1,7 +1,7 @@
 import type { DbClientOrTransaction } from "@/lib/db/pg";
 import db from "@/lib/db/pg";
 import { and, asc, eq, isNull, lte } from "drizzle-orm";
-import { recurringExpense } from "./schemas";
+import { group, recurringExpense } from "./schemas";
 
 const isRunning = and(
   isNull(recurringExpense.stoppedAt),
@@ -27,6 +27,21 @@ export class RecurringRepo {
         ),
       )
       .orderBy(asc(recurringExpense.nextDate), asc(recurringExpense.id));
+  }
+
+  async listDueGroups(today: string) {
+    const rows = await this.db
+      .selectDistinct({ groupId: recurringExpense.organizationId })
+      .from(recurringExpense)
+      .innerJoin(group, eq(group.id, recurringExpense.organizationId))
+      .where(
+        and(
+          lte(recurringExpense.nextDate, today),
+          isNull(group.deletedAt),
+          isRunning,
+        ),
+      );
+    return rows.map((r) => r.groupId);
   }
 
   async hasDue(groupId: string, today: string) {

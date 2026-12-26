@@ -23,7 +23,13 @@ import { Spinner } from "@/ui/base/spinner";
 
 const logger = new Logger("LoginForm");
 
-export function LoginForm({ inviteCode }: { inviteCode: string | null }) {
+interface LoginFormProps {
+  inviteCode: string | null;
+  /** From a link in an email, opened while logged out. */
+  groupId: string | null;
+}
+
+export function LoginForm({ inviteCode, groupId }: LoginFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const router = useRouter();
@@ -41,7 +47,8 @@ export function LoginForm({ inviteCode }: { inviteCode: string | null }) {
 
     try {
       await authService.login(data);
-      router.push(inviteCode ? getJoinPath(inviteCode) : "/");
+      if (inviteCode) router.push(getJoinPath(inviteCode));
+      else router.push(groupId ? `/open/${encodeURIComponent(groupId)}` : "/");
     } catch (err) {
       if (isEmailNotVerified(err)) {
         try {

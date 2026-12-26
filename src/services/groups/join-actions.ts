@@ -4,23 +4,15 @@ import { getAppUrl } from "@/config/env";
 import { withAuthenticatedUser } from "@/lib/auth/server";
 import { membershipRepo } from "@/lib/db/pg/drizzle/membership-repo";
 import { sendJoinApprovedEmail, sendJoinRequestEmail } from "@/lib/email/group-emails";
-import { Logger } from "@/lib/logger";
+import { sendLater } from "@/lib/email/send-later";
 import { assertGroupMembers } from "@/services/expenses/guards";
 import { UserError } from "@/utils/errors/user-error";
 import { isGroupAdmin } from "@/utils/group/permissions";
-import { after } from "next/server";
 import { resolveInvite } from "./resolve-invite";
 import { runGroupAction, type ActionResult, type Repos } from "./run-group-action";
 
-const logger = new Logger("JoinActions");
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WAIT_AFTER_DECLINE_MS = 7 * DAY_MS;
-
-function sendLater(task: () => Promise<void>) {
-  after(() =>
-    task().catch((error) => logger.error("Failed to send email", error)),
-  );
-}
 
 /** Joins with a personal invite. Otherwise asks the admins. */
 export async function joinGroup(

@@ -3,6 +3,7 @@ import { ActivityLogRepo } from "@/lib/db/pg/drizzle/activity-log-repo";
 import { ExpenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
 import { GroupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { MembershipRepo } from "@/lib/db/pg/drizzle/membership-repo";
+import { NotificationRepo } from "@/lib/db/pg/drizzle/notification-repo";
 import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
 import { Logger } from "@/lib/logger";
 import type { User } from "@/types/users";
@@ -20,6 +21,7 @@ export type Repos = {
   memberships: MembershipRepo;
   expenses: ExpenseRepo;
   log: ActivityLogRepo;
+  notifications: NotificationRepo;
 };
 
 /** Runs a change in a transaction and turns failures into a message. */
@@ -35,6 +37,7 @@ export async function runGroupAction<T>(
           memberships: new MembershipRepo(tx),
           expenses: new ExpenseRepo(tx),
           log: new ActivityLogRepo(tx),
+          notifications: new NotificationRepo(tx),
         }),
       ),
     );

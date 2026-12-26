@@ -157,6 +157,7 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
         <div className="space-y-6">
           <div className="space-y-6">
             <SettlementOptions
+              groupId={groupId}
               suggestions={suggestions}
               members={members}
               currentUserMemberId={currentUserMemberId}

@@ -3,6 +3,8 @@ export type SettleMember = {
   name: string;
   isCurrentUser: boolean;
   hasLeft: boolean;
+  /** Added by name, without an account. */
+  isGuest: boolean;
 };
 
 export type SettlementPeriod = {

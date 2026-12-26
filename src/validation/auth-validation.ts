@@ -58,3 +58,8 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type LoginSchemaInput = z.infer<typeof loginSchema>;
 export type SignupSchemaInput = z.infer<typeof signupSchema>;
+
+export const emailPreferencesSchema = z.object({
+  emailPayments: z.boolean(),
+  emailSummary: z.boolean(),
+});

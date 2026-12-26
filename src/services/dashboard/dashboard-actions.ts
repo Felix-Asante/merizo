@@ -54,6 +54,7 @@ export async function getDashboardData(
           name: m.name,
           isCurrentUser: m.id === activeMember.id,
           hasLeft: !!m.leftAt,
+          isGuest: m.isGuest,
         })),
         people: [
           user.name,

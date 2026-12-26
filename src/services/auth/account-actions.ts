@@ -3,12 +3,17 @@
 import { auth } from "@/lib/auth";
 import { withAuthenticatedUser } from "@/lib/auth/server";
 import { AccountRepo } from "@/lib/db/pg/drizzle/account-repo";
+import {
+  notificationRepo,
+  type EmailPreferences,
+} from "@/lib/db/pg/drizzle/notification-repo";
 import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
 import { sendPasswordChangedEmail } from "@/lib/email/auth-emails";
 import { Logger } from "@/lib/logger";
 import { getUserErrorMessage } from "@/utils/errors/user-error";
 import {
   changePasswordSchema,
+  emailPreferencesSchema,
   type ChangePasswordInput,
 } from "@/validation/auth-validation";
 import { headers } from "next/headers";
@@ -39,6 +44,21 @@ export async function deleteAccount(
     return { error: null };
   } catch (error) {
     logger.error("Failed to delete account", error as Error);
+    return { error: getUserErrorMessage(error) };
+  }
+}
+
+export async function updateEmailPreferences(
+  values: EmailPreferences,
+): Promise<{ error: string | null }> {
+  try {
+    const preferences = emailPreferencesSchema.parse(values);
+    await withAuthenticatedUser((user) =>
+      notificationRepo.updatePreferences(user.id, preferences),
+    );
+    return { error: null };
+  } catch (error) {
+    logger.error("Failed to update email preferences", error as Error);
     return { error: getUserErrorMessage(error) };
   }
 }

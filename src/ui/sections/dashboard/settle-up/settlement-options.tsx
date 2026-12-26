@@ -5,8 +5,10 @@ import type { SettlementSuggestion } from "@/lib/settlement-engine";
 import type { SettleMember } from "@/types/settlement";
 import { Button } from "@/ui/base/button";
 import { UserAvatar } from "@/ui/shared/avatar";
+import { RemindButton } from "@/ui/shared/remind-button";
 
 interface SettlementOptionsProps<T extends SettlementSuggestion> {
+  groupId: string;
   suggestions: T[];
   members: SettleMember[];
   currentUserMemberId: string;
@@ -15,6 +17,7 @@ interface SettlementOptionsProps<T extends SettlementSuggestion> {
 }
 
 export function SettlementOptions<T extends SettlementSuggestion>({
+  groupId,
   suggestions,
   members,
   currentUserMemberId: me,
@@ -69,9 +72,18 @@ export function SettlementOptions<T extends SettlementSuggestion>({
                     <p className="text-base font-medium truncate">
                       {label(suggestion)}
                     </p>
-                    <p className="text-base text-muted-foreground tabular-nums">
-                      {format(suggestion.amount)}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3">
+                      <p className="text-base text-muted-foreground tabular-nums">
+                        {format(suggestion.amount)}
+                      </p>
+                      {suggestion.to === me && (
+                        <RemindButton
+                          groupId={groupId}
+                          debtor={members.find((m) => m.id === suggestion.from)}
+                          amount={suggestion.amount}
+                        />
+                      )}
+                    </div>
                   </div>
                   {(isMine || isAdmin) && (
                     <Button

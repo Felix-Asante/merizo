@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   index,
   jsonb,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { group, member } from "./group-schema";
 import { relations } from "drizzle-orm";
@@ -162,6 +163,21 @@ export const settlementItems = pgTable("settlement_items", {
     .references(() => member.id),
   amount: numeric("amount").notNull(),
 });
+
+/** When someone last asked a person to pay them back, so it stays polite. */
+export const paymentReminder = pgTable(
+  "payment_reminder",
+  {
+    fromMemberId: text("from_member_id")
+      .notNull()
+      .references(() => member.id, { onDelete: "cascade" }),
+    toMemberId: text("to_member_id")
+      .notNull()
+      .references(() => member.id, { onDelete: "cascade" }),
+    sentAt: timestamp("sent_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.fromMemberId, table.toMemberId] })],
+);
 
 // Relations
 
