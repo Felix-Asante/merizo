@@ -1,6 +1,6 @@
 "use client";
 "use memo";
-import { isAmountInput } from "@/utils/money";
+import { cleanAmountInput } from "@/utils/money";
 import { useCurrency } from "@/hooks/use-currency";
 import type { ExpenseMember } from "@/types/expenses";
 import { Input } from "@/ui/base/input";
@@ -43,7 +43,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
   const handleMethodChange = (method: SplitMethod) => {
     setValue("splitMethod", method);
     if (method === "equal") {
-      setValue("customSplits", {});
+      setValue("customSplits", {}, { shouldValidate: true });
     } else {
       setValue(
         "customSplits",
@@ -66,12 +66,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
   const handleDistribute = () => handleMethodChange(splitMethod);
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: 0.2 }}
-      className="rounded-2xl bg-card border border-border/50 p-4"
-    >
+    <section className="rounded-2xl bg-card border border-border/50 p-4">
       <h3 className="text-sm font-semibold text-muted-foreground mb-3">
         Split method
       </h3>
@@ -103,10 +98,9 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
               onUpdate={updateCustomSplit}
               suffix={symbol}
               decimals={decimals}
-              totalLabel={format(splitTotal)}
               total={splitTotal}
               target={amount}
-              targetLabel={format(amount)}
+              format={format}
               onDistribute={handleDistribute}
             />
           )}
@@ -118,10 +112,9 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
               onUpdate={updateCustomSplit}
               suffix="%"
               decimals={2}
-              totalLabel={`${parseFloat(splitTotal.toFixed(2))}%`}
               total={splitTotal}
               target={100}
-              targetLabel="100%"
+              format={(value) => `${parseFloat(value.toFixed(2))}%`}
               onDistribute={handleDistribute}
             />
           )}
@@ -129,7 +122,7 @@ export function SplitMethodSection({ members }: SplitMethodSectionProps) {
       </AnimatePresence>
 
       {error && <p className="text-xs text-destructive mt-2">{error}</p>}
-    </motion.section>
+    </section>
   );
 }
 
@@ -161,10 +154,9 @@ interface CustomInputsProps {
   onUpdate: (id: string, value: number) => void;
   suffix: string;
   decimals: number;
-  totalLabel: string;
   total: number;
   target: number;
-  targetLabel: string;
+  format: (value: number) => string;
   onDistribute: () => void;
 }
 function CustomInputs(props: CustomInputsProps) {
@@ -174,16 +166,16 @@ function CustomInputs(props: CustomInputsProps) {
     onUpdate,
     suffix,
     decimals,
-    totalLabel,
     total,
     target,
-    targetLabel,
+    format,
     onDistribute,
   } = props;
   const { currentUser } = useCurrentUser();
 
   const [search, setSearch] = useState("");
-  const isBalanced = Math.abs(total - target) < 0.01;
+  const left = target - total;
+  const isBalanced = Math.abs(left) < 0.005;
   const showSearch = participants.length > 6;
 
   const filtered = participants.filter((m) =>
@@ -206,7 +198,11 @@ function CustomInputs(props: CustomInputsProps) {
             isBalanced ? "text-emerald-400" : "text-destructive",
           )}
         >
-          {totalLabel} / {targetLabel}
+          {isBalanced
+            ? "Adds up"
+            : left > 0
+              ? `${format(left)} left`
+              : `${format(-left)} too much`}
         </span>
       </div>
 
@@ -273,8 +269,8 @@ function SplitInput({
         aria-label={label}
         value={shown}
         onChange={(e) => {
-          const raw = e.target.value;
-          if (isAmountInput(raw, decimals)) {
+          const raw = cleanAmountInput(e.target.value, decimals);
+          if (raw !== null) {
             setText(raw);
             onChange(parseFloat(raw) || 0);
           }

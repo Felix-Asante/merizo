@@ -29,6 +29,7 @@ export function Tab<T extends string>({
         <button
           key={option.value}
           type="button"
+          aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
             "relative flex-1 py-2 text-sm font-medium rounded-lg transition-colors z-10",

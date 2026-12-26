@@ -72,7 +72,9 @@
   --color-destructive-foreground: var(--destructive-foreground);
 }
 
+/* Makes native controls such as date pickers and selects dark too */
 :root {
+  color-scheme: dark;
   --radius: 0.65rem;
   --background: oklch(0.2178 0 0);
   --foreground: oklch(0.8853 0 0);
@@ -85,13 +87,13 @@
   --secondary: oklch(0.3092 0 0);
   --secondary-foreground: oklch(0.8853 0 0);
   --muted: oklch(0.285 0 0);
-  --muted-foreground: oklch(0.5999 0 0);
+  --muted-foreground: oklch(0.7 0 0);
   --accent: oklch(0.3715 0 0);
   --accent-foreground: oklch(0.8853 0 0);
   --destructive: oklch(0.6591 0.153 22.1703);
   --border: oklch(0.329 0 0);
   --input: oklch(0.3092 0 0);
-  --ring: oklch(0.329 0 0);
+  --ring: oklch(0.8 0.18 130);
   --chart-1: oklch(0.7058 0 0);
   --chart-2: oklch(0.6714 0.0339 206.3482);
   --chart-3: oklch(0.5452 0 0);
@@ -146,13 +148,13 @@
   --secondary: oklch(0.3092 0 0);
   --secondary-foreground: oklch(0.8853 0 0);
   --muted: oklch(0.285 0 0);
-  --muted-foreground: oklch(0.5999 0 0);
+  --muted-foreground: oklch(0.7 0 0);
   --accent: oklch(0.3715 0 0);
   --accent-foreground: oklch(0.8853 0 0);
   --destructive: oklch(0.6591 0.153 22.1703);
   --border: oklch(0.329 0 0);
   --input: oklch(0.3092 0 0);
-  --ring: oklch(0.329 0 0);
+  --ring: oklch(0.8 0.18 130);
   --chart-1: oklch(0.7058 0 0);
   --chart-2: oklch(0.6714 0.0339 206.3482);
   --chart-3: oklch(0.5452 0 0);

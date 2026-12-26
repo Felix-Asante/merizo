@@ -29,6 +29,9 @@ export type SettlementSuggestion = {
 
 export type PeriodSettlementStatus = "open" | "partially_settled" | "settled";
 
+/** Used in place of a period id to mean every open month. */
+export const ALL_MONTHS = "all";
+
 export function formatPeriodLabel(year: number, month: number): string {
   return `${MONTH_NAMES[month]} ${year}`;
 }
@@ -41,6 +44,7 @@ export function getPeriodLabel(
   periodId: string,
   periods: SettlementPeriod[],
 ): string {
+  if (periodId === ALL_MONTHS) return "All months";
   const period = periods.find((p) => p.id === periodId);
   if (!period) return "Unknown Period";
   return formatPeriodLabel(period.year, period.month);
@@ -108,31 +112,69 @@ export function generateSuggestions(
   return suggestions;
 }
 
-function getPeriodTotals(balances: PeriodBalance[], periodId: string) {
+export type CombinedSuggestion = SettlementSuggestion & {
+  /** How much belongs to each month, oldest first. */
+  parts: { periodId: string; amount: number }[];
+};
+
+/** Adds up each month's suggestions per pair, so paying one clears its months. */
+export function combineSuggestions(
+  balances: PeriodBalance[],
+  periods: SettlementPeriod[],
+): CombinedSuggestion[] {
+  const oldestFirst = [...periods].sort(
+    (a, b) => a.year - b.year || a.month - b.month,
+  );
+  const pairs = new Map<string, CombinedSuggestion>();
+
+  for (const { id: periodId } of oldestFirst) {
+    const month = balances.filter((b) => b.periodId === periodId);
+    for (const { from, to, amount } of generateSuggestions(month)) {
+      const key = `${from}>${to}`;
+      const pair = pairs.get(key) ?? { from, to, amount: 0, parts: [] };
+      pair.amount = (toCents(pair.amount) + toCents(amount)) / 100;
+      pair.parts.push({ periodId, amount });
+      pairs.set(key, pair);
+    }
+  }
+  return [...pairs.values()].sort((a, b) => b.amount - a.amount);
+}
+
+/** Splits a payment over the months, filling the oldest first. */
+export function allocatePayment(
+  parts: CombinedSuggestion["parts"],
+  amount: number,
+): CombinedSuggestion["parts"] {
+  let left = toCents(amount);
+  const result: CombinedSuggestion["parts"] = [];
+  for (const part of parts) {
+    const cents = Math.min(left, toCents(part.amount));
+    if (cents > 0) result.push({ periodId: part.periodId, amount: cents / 100 });
+    left -= cents;
+  }
+  return result;
+}
+
+function getTotals(balances: PeriodBalance[]) {
   let original = 0;
   let outstanding = 0;
   for (const b of balances) {
-    if (b.periodId !== periodId) continue;
     original += Math.max(0, toCents(b.expenses));
     outstanding += Math.max(0, netCents(b));
   }
   return { original, outstanding };
 }
 
-export function getPeriodSettlementStatus(
+export function getSettlementStatus(
   balances: PeriodBalance[],
-  periodId: string,
 ): PeriodSettlementStatus {
-  const { original, outstanding } = getPeriodTotals(balances, periodId);
+  const { original, outstanding } = getTotals(balances);
   if (outstanding === 0) return "settled";
   return outstanding < original ? "partially_settled" : "open";
 }
 
-export function getSettlementProgress(
-  balances: PeriodBalance[],
-  periodId: string,
-): number {
-  const { original, outstanding } = getPeriodTotals(balances, periodId);
+export function getSettlementProgress(balances: PeriodBalance[]): number {
+  const { original, outstanding } = getTotals(balances);
   if (outstanding === 0) return 100;
   if (original === 0) return 0;
   return Math.max(0, Math.floor((1 - outstanding / original) * 100));

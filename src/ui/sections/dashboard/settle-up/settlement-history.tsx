@@ -5,7 +5,7 @@ import { ConfirmDialog } from "@/ui/shared/confirm-dialog";
 import { toast } from "sonner";
 import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDownIcon, ArrowRightIcon, HistoryIcon } from "lucide-react";
 import { cn } from "@/ui/utils";
 import { UserAvatar } from "@/ui/shared/avatar";
@@ -43,13 +43,10 @@ export function SettlementHistory({
   if (settlements.length === 0) return null;
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: 0.2 }}
-      className="rounded-2xl bg-card border border-border/50 overflow-hidden"
-    >
+    <section className="rounded-2xl bg-card border border-border/50 overflow-hidden">
       <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center justify-between p-4 hover:bg-accent/50 transition-colors"
       >
@@ -101,13 +98,13 @@ export function SettlementHistory({
                       </span>
                     </div>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted/50 text-muted-foreground">
+                      <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted/50 text-muted-foreground">
                         {formatPeriodLabel(
                           record.periodYear,
                           record.periodMonth,
                         )}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {new Date(
                           record.settledOn
                             ? `${record.settledOn}T00:00`
@@ -122,7 +119,7 @@ export function SettlementHistory({
                     )}
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="text-sm font-semibold text-emerald-400">
+                    <span className="text-sm font-semibold tabular-nums">
                       {format(record.amount)}
                     </span>
                     {canUndo(record) && (
@@ -142,7 +139,7 @@ export function SettlementHistory({
                         onConfirm={async () => {
                           const { error } = await undoSettlement(
                             groupId,
-                            record.settlementId,
+                            [record.settlementId],
                           );
                           if (!error) toast.success("Settlement undone");
                           return error;
@@ -156,6 +153,6 @@ export function SettlementHistory({
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.section>
+    </section>
   );
 }

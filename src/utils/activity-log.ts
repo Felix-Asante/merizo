@@ -10,6 +10,21 @@ export function formatDate(date: Date | string) {
   }).format(new Date(date));
 }
 
+/** "Jan 31", for lists where the year is clear. */
+export function formatDay(date: string) {
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(date));
+}
+
+/** "2026-01" becomes "January 2026". */
+export function formatMonth(month: string) {
+  const [year, number] = month.split("-").map(Number);
+  return formatPeriodLabel(year, number - 1);
+}
+
 const LABELS: Record<ExpenseChange["field"], string> = {
   title: "Title",
   amount: "Amount",

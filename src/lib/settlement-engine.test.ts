@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PeriodBalance } from "@/types/settlement";
 import {
+  allocatePayment,
+  combineSuggestions,
   computeUserBalance,
   generateSuggestions,
-  getPeriodSettlementStatus,
   getSettlementProgress,
+  getSettlementStatus,
   isMonthOver,
 } from "./settlement-engine";
 
@@ -45,8 +47,8 @@ test("following every suggestion always reaches zero", () => {
     balances = settle(balances, s.from, s.to, s.amount);
   }
   assert.deepEqual(generateSuggestions(balances), []);
-  assert.equal(getPeriodSettlementStatus(balances, "p"), "settled");
-  assert.equal(getSettlementProgress(balances, "p"), 100);
+  assert.equal(getSettlementStatus(balances), "settled");
+  assert.equal(getSettlementProgress(balances), 100);
 });
 
 test("a partial payment leaves the rest", () => {
@@ -54,8 +56,8 @@ test("a partial payment leaves the rest", () => {
   assert.deepEqual(generateSuggestions(balances), [
     { from: "A", to: "B", amount: 6 },
   ]);
-  assert.equal(getPeriodSettlementStatus(balances, "p"), "partially_settled");
-  assert.equal(getSettlementProgress(balances, "p"), 40);
+  assert.equal(getSettlementStatus(balances), "partially_settled");
+  assert.equal(getSettlementProgress(balances), 40);
 });
 
 test("an overpayment is owed back", () => {
@@ -79,4 +81,28 @@ test("a month is over only once the next one starts", () => {
   assert.ok(isMonthOver(2025, 11, now));
   assert.ok(!isMonthOver(2026, 0, now));
   assert.ok(!isMonthOver(2026, 1, now));
+});
+
+test("months are combined per pair and paid oldest first", () => {
+  const balances = [
+    balance("A", -10, 0, "feb"),
+    balance("B", 10, 0, "feb"),
+    balance("A", -5.5, 0, "jan"),
+    balance("B", 5.5, 0, "jan"),
+  ];
+  const periods = [
+    { id: "feb", year: 2026, month: 1, status: "open" as const },
+    { id: "jan", year: 2026, month: 0, status: "open" as const },
+  ];
+  const [pair, ...rest] = combineSuggestions(balances, periods);
+  assert.equal(rest.length, 0);
+  assert.equal(pair.amount, 15.5);
+  assert.deepEqual(allocatePayment(pair.parts, 15.5), [
+    { periodId: "jan", amount: 5.5 },
+    { periodId: "feb", amount: 10 },
+  ]);
+  assert.deepEqual(allocatePayment(pair.parts, 6), [
+    { periodId: "jan", amount: 5.5 },
+    { periodId: "feb", amount: 0.5 },
+  ]);
 });

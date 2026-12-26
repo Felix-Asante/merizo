@@ -4,9 +4,14 @@ export function getCurrencyDecimals(currency?: string) {
   return CURRENCIES.find((c) => c.code === currency)?.decimals ?? 2;
 }
 
-/** Whether the text is an amount, or the start of one ("12."). */
-export function isAmountInput(text: string, decimals = 2) {
-  return (decimals === 0 ? /^\d*$/ : /^\d*\.?\d{0,2}$/).test(text);
+/**
+ * Cleans up what was typed in an amount field. Accepts a comma for decimals and
+ * unfinished amounts ("12."). Null when it isn't an amount.
+ */
+export function cleanAmountInput(text: string, decimals = 2) {
+  const clean = text.replace(",", ".");
+  const pattern = decimals === 0 ? /^\d*$/ : /^\d*\.?\d{0,2}$/;
+  return pattern.test(clean) ? clean : null;
 }
 
 /** Unknown or not-yet-loaded currencies fall back to a plain number. */

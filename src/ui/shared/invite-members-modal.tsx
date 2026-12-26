@@ -9,7 +9,7 @@ import { EmailListInput } from "@/ui/shared/inputs/email-list-input";
 import { BottomSheet } from "@/ui/shared/bottom-sheet";
 import { GroupCodeDisplay } from "@/ui/shared/group-code-display";
 import { useMediaQuery } from "@/ui/hooks/use-media-query";
-import { getJoinPath } from "@/utils/group/join-path";
+import { shareInvite } from "@/utils/group/share-invite";
 import { toast } from "sonner";
 
 interface InviteMembersModalProps {
@@ -56,12 +56,6 @@ export function InviteMembersModal({
     });
   };
 
-  const handleShareLink = async () => {
-    const link = `${window.location.origin}${getJoinPath(inviteCode)}`;
-    await navigator.clipboard.writeText(link);
-    toast.success("Invite link copied!");
-  };
-
   const content = (
     <div className="px-4 pb-6 space-y-4">
       <p className="text-sm text-muted-foreground">
@@ -80,11 +74,11 @@ export function InviteMembersModal({
         <Button
           type="button"
           variant="outline"
-          onClick={handleShareLink}
+          onClick={() => shareInvite(groupName, inviteCode)}
           className="w-full h-10 rounded-xl"
         >
           <ShareIcon className="size-4" />
-          Copy Invite Link
+          Share Invite Link
         </Button>
 
         {emails.length > 0 && (
@@ -118,7 +112,7 @@ export function InviteMembersModal({
               <Dialog.Title className="text-base font-semibold">
                 Invite Members
               </Dialog.Title>
-              <Dialog.Close className="p-1.5 rounded-lg hover:bg-accent transition-colors">
+              <Dialog.Close aria-label="Close" className="p-1.5 rounded-lg hover:bg-accent transition-colors">
                 <XIcon className="size-4 text-muted-foreground" />
               </Dialog.Close>
             </div>

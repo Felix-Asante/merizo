@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormContext } from "react-hook-form";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { CheckIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/ui/base/button";
 import type { CreateGroupFormValues } from "@/validation/group-validation";
@@ -19,7 +19,7 @@ export function CreateGroupSubmitButton({
   const isDisabled = !formState.isValid || isLoading || isSuccess;
 
   return (
-    <div className="sticky bottom-0 -mx-4 px-4 pt-4 pb-6 bg-background/80 backdrop-blur-lg border-t border-border/50 mt-4 z-10">
+    <div className="sticky bottom-16 lg:bottom-0 -mx-4 px-4 pt-3 pb-6 bg-background/80 backdrop-blur-lg border-t border-border/50 mt-4 z-10">
       <Button
         type="submit"
         disabled={isDisabled}
@@ -37,23 +37,19 @@ export function CreateGroupSubmitButton({
               Created!
             </motion.span>
           ) : isLoading ? (
-            <motion.span
+            <span
               key="loading"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
               className="flex items-center gap-2"
             >
               <Loader2Icon className="size-5 animate-spin" />
               Creating...
-            </motion.span>
+            </span>
           ) : (
-            <motion.span
+            <span
               key="idle"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
             >
               Create Group
-            </motion.span>
+            </span>
           )}
         </AnimatePresence>
       </Button>

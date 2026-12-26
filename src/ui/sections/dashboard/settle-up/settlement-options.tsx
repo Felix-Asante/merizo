@@ -1,146 +1,95 @@
 "use client";
 
 import { useCurrency } from "@/hooks/use-currency";
-import { motion } from "framer-motion";
-import { ArrowRightIcon, SparklesIcon } from "lucide-react";
+import type { SettlementSuggestion } from "@/lib/settlement-engine";
+import type { SettleMember } from "@/types/settlement";
 import { Button } from "@/ui/base/button";
 import { UserAvatar } from "@/ui/shared/avatar";
-import { cn } from "@/ui/utils";
-import {
-  getPeriodLabel,
-  type SettlementSuggestion,
-} from "@/lib/settlement-engine";
-import type {
-  SettleMember,
-  SettlementPeriod,
-} from "@/types/settlement";
 
-interface SettlementOptionsProps {
-  suggestions: SettlementSuggestion[];
+interface SettlementOptionsProps<T extends SettlementSuggestion> {
+  suggestions: T[];
   members: SettleMember[];
   currentUserMemberId: string;
   isAdmin: boolean;
-  periodId: string;
-  periods: SettlementPeriod[];
-  onSettle: (suggestion: SettlementSuggestion) => void;
+  onSettle: (suggestion: T) => void;
 }
 
-export function SettlementOptions({
+export function SettlementOptions<T extends SettlementSuggestion>({
   suggestions,
   members,
-  currentUserMemberId,
+  currentUserMemberId: me,
   isAdmin,
-  periodId,
-  periods,
   onSettle,
-}: SettlementOptionsProps) {
-  const getMember = (id: string) => members.find((m) => m.id === id);
-  const getName = (id: string) => {
-    const m = getMember(id);
-    return m?.isCurrentUser ? "You" : (m?.name ?? "Unknown");
-  };
-
+}: SettlementOptionsProps<T>) {
   const { format } = useCurrency();
-  const periodLabel = getPeriodLabel(periodId, periods);
+  const getName = (id: string) =>
+    members.find((m) => m.id === id)?.name ?? "Unknown";
 
-  if (suggestions.length === 0) {
-    return (
-      <motion.section
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25, delay: 0.05 }}
-        className="rounded-2xl bg-card border border-border/50 p-6 text-center"
-      >
-        <div className="size-12 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-3">
-          <SparklesIcon className="size-6 text-emerald-400" />
-        </div>
-        <p className="text-sm font-semibold mb-1">All settled!</p>
-        <p className="text-xs text-muted-foreground">
-          No outstanding debts in {periodLabel}
-        </p>
-      </motion.section>
-    );
-  }
-
-  const userSuggestions = suggestions.filter(
-    (s) => s.from === currentUserMemberId || s.to === currentUserMemberId,
-  );
-  const otherSuggestions = suggestions.filter(
-    (s) => s.from !== currentUserMemberId && s.to !== currentUserMemberId,
-  );
-  const sorted = [...userSuggestions, ...otherSuggestions];
+  const groups = [
+    {
+      title: "You need to pay",
+      items: suggestions.filter((s) => s.from === me),
+      label: (s: T) => getName(s.to),
+      avatar: (s: T) => getName(s.to),
+    },
+    {
+      title: "You'll receive",
+      items: suggestions.filter((s) => s.to === me),
+      label: (s: T) => `From ${getName(s.from)}`,
+      avatar: (s: T) => getName(s.from),
+    },
+    {
+      title: "Between others",
+      items: suggestions.filter((s) => s.from !== me && s.to !== me),
+      label: (s: T) => `${getName(s.from)} pays ${getName(s.to)}`,
+      avatar: (s: T) => getName(s.from),
+    },
+  ].filter((group) => group.items.length > 0);
 
   return (
-    <motion.section
-      key={periodId}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: 0.05 }}
-      className="space-y-3"
-    >
-      <div className="flex items-center gap-2">
-        <SparklesIcon className="size-4 text-primary" />
-        <h3 className="text-sm font-semibold text-muted-foreground">
-          Suggested Settlements
-        </h3>
-      </div>
-
-      <div className="space-y-2">
-        {sorted.map((suggestion, index) => {
-          const isUserInvolved =
-            suggestion.from === currentUserMemberId ||
-            suggestion.to === currentUserMemberId;
-
-          return (
-            <motion.div
-              key={`${suggestion.from}-${suggestion.to}`}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, delay: 0.08 * index }}
-              className={cn(
-                "flex items-center gap-3 p-3 rounded-2xl border",
-                isUserInvolved
-                  ? "bg-card border-primary/20"
-                  : "bg-card border-border/50",
-              )}
-            >
-              <UserAvatar
-                name={getMember(suggestion.from)?.name ?? ""}
-                size="sm"
-              />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 text-sm">
-                  <span className="font-medium truncate">
-                    {getName(suggestion.from)}
-                  </span>
-                  <ArrowRightIcon className="size-3 text-muted-foreground shrink-0" />
-                  <span className="font-medium truncate">
-                    {getName(suggestion.to)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <p className="text-xs text-muted-foreground">
-                    {format(suggestion.amount)}
-                  </p>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted/50 text-muted-foreground">
-                    {periodLabel}
-                  </span>
-                </div>
-              </div>
-              {(isUserInvolved || isAdmin) && (
-                <Button
-                  size="sm"
-                  variant={isUserInvolved ? "default" : "outline"}
-                  className="rounded-xl h-8 px-3 text-xs shrink-0"
-                  onClick={() => onSettle(suggestion)}
+    <>
+      {groups.map(({ title, items, label, avatar }) => (
+        <section
+          key={title}
+          className="rounded-2xl bg-card border border-border/50 p-4 pb-1"
+        >
+          <h2 className="text-sm font-semibold text-muted-foreground">
+            {title}
+          </h2>
+          <ul className="divide-y divide-border">
+            {items.map((suggestion) => {
+              const isMine = suggestion.from === me || suggestion.to === me;
+              return (
+                <li
+                  key={`${suggestion.from}-${suggestion.to}`}
+                  className="flex items-center gap-3 py-3"
                 >
-                  Settle
-                </Button>
-              )}
-            </motion.div>
-          );
-        })}
-      </div>
-    </motion.section>
+                  <UserAvatar name={avatar(suggestion)} size="sm" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">
+                      {label(suggestion)}
+                    </p>
+                    <p className="text-sm text-muted-foreground tabular-nums">
+                      {format(suggestion.amount)}
+                    </p>
+                  </div>
+                  {(isMine || isAdmin) && (
+                    <Button
+                      size="sm"
+                      variant={suggestion.from === me ? "default" : "outline"}
+                      className="rounded-xl shrink-0"
+                      aria-label={`Settle: ${label(suggestion)}`}
+                      onClick={() => onSettle(suggestion)}
+                    >
+                      Settle
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </>
   );
 }

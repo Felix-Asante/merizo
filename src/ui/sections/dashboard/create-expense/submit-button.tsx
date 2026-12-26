@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormContext } from "react-hook-form";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { CheckIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/ui/base/button";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
@@ -17,11 +17,30 @@ export function SubmitButton({
   isSuccess,
   isEditing,
 }: SubmitButtonProps) {
-  const { formState } = useFormContext<ExpenseFormValues>();
+  const { formState, watch } = useFormContext<ExpenseFormValues>();
+  const [amount, title, participantIds] = watch([
+    "amount",
+    "title",
+    "participantIds",
+  ]);
   const isDisabled = !formState.isValid || isLoading || isSuccess;
 
+  const missing =
+    amount <= 0
+      ? "Enter an amount"
+      : !title.trim()
+        ? "Add a title"
+        : participantIds.length === 0
+          ? "Choose who shares this"
+          : "Check the split";
+
   return (
-    <div className="sticky bottom-0 -mx-4 px-4 pt-4 pb-6 bg-background/80 backdrop-blur-lg border-t border-border/50 mt-4 z-10">
+    <div className="sticky bottom-16 lg:bottom-0 -mx-4 px-4 pt-3 pb-6 bg-background/80 backdrop-blur-lg border-t border-border/50 mt-4 z-10">
+      {!formState.isValid && (
+        <p role="status" className="text-xs text-muted-foreground text-center mb-2">
+          {missing}
+        </p>
+      )}
       <Button
         type="submit"
         disabled={isDisabled}
@@ -39,23 +58,19 @@ export function SubmitButton({
               {isEditing ? "Saved!" : "Added!"}
             </motion.span>
           ) : isLoading ? (
-            <motion.span
+            <span
               key="loading"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
               className="flex items-center gap-2"
             >
               <Loader2Icon className="size-5 animate-spin" />
               {isEditing ? "Saving..." : "Adding..."}
-            </motion.span>
+            </span>
           ) : (
-            <motion.span
+            <span
               key="idle"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
             >
               {isEditing ? "Save Changes" : "Add Expense"}
-            </motion.span>
+            </span>
           )}
         </AnimatePresence>
       </Button>

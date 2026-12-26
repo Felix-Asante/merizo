@@ -1,25 +1,27 @@
 "use client";
 "use memo";
 
+import { useSettle } from "@/hooks/use-settle";
 import {
+  ALL_MONTHS,
+  combineSuggestions,
   computeUserBalance,
-  generateSuggestions,
+  getPeriodLabel,
+  type CombinedSuggestion,
   type SettlementSuggestion,
 } from "@/lib/settlement-engine";
-import { recordSettlement } from "@/services/expenses/settlement-actions";
 import type { SettlementPageData } from "@/types/settlement";
 import { Button, buttonVariants } from "@/ui/base/button";
-import type { ManualSettlementFormValues } from "@/validation/settlement-validation";
-import { motion } from "framer-motion";
 import { PlusIcon } from "lucide-react";
+import { SettledCard } from "@/ui/shared/settled-card";
+import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
+import { getToday } from "@/utils/date";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
 import { ClosedMonths, CloseMonth } from "./month-status";
 import { ManualSettlementModal } from "./manual-settlement-modal";
 import { PeriodSelector } from "./period-selector";
 import { SettleModal } from "./settle-modal";
-import { SettleNavbar } from "./settle-navbar";
 import { SettlementHistory } from "./settlement-history";
 import { SettlementOptions } from "./settlement-options";
 import { SettlementOverviewCard } from "./settlement-overview-card";
@@ -40,57 +42,46 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
     settlements,
   } = settlementData;
 
-  const [selectedId, setSelectedId] = useState(
-    () =>
-      (
-        periods.find(
-          (p) =>
-            p.month === new Date().getMonth() &&
-            p.year === new Date().getFullYear(),
-        ) ?? periods[0]
-      )?.id ?? "",
-  );
+  const settle = useSettle(groupId);
+  const [selectedId, setSelectedId] = useState(ALL_MONTHS);
   const [confirmTarget, setConfirmTarget] =
-    useState<SettlementSuggestion | null>(null);
+    useState<CombinedSuggestion | null>(null);
   const [manualModalOpen, setManualModalOpen] = useState(false);
 
   // The selected month disappears from the list when it's closed
-  const period = periods.find((p) => p.id === selectedId) ?? periods[0];
-  const periodId = period?.id ?? "";
+  const selectedPeriod =
+    periods.length === 1
+      ? periods[0]
+      : periods.find((p) => p.id === selectedId);
+  const periodId = selectedPeriod?.id ?? ALL_MONTHS;
+  const periodLabel = getPeriodLabel(periodId, periods);
 
-  const periodBalances = balances.filter((b) => b.periodId === periodId);
-  const balance = computeUserBalance(periodBalances, currentUserMemberId);
-  const suggestions = generateSuggestions(periodBalances);
-
-  const handleSettle = async (values: ManualSettlementFormValues) => {
-    const result = await recordSettlement(groupId, values);
-
-    if (result.error) {
-      toast.error(result.error);
-      throw new Error(result.error);
-    }
-
-    toast.success("Settlement recorded!");
-  };
+  const shownPeriods = selectedPeriod ? [selectedPeriod] : periods;
+  const shownBalances = selectedPeriod
+    ? balances.filter((b) => b.periodId === periodId)
+    : balances;
+  const suggestions = combineSuggestions(shownBalances, shownPeriods);
 
   const handleSettleSuggestion = (
     suggestion: SettlementSuggestion,
     amount: number,
     note: string,
   ) =>
-    handleSettle({
+    settle({
       periodId,
       fromId: suggestion.from,
       toId: suggestion.to,
       amount,
       note,
-      date: new Date().toISOString().split("T")[0],
+      date: getToday(),
     });
+
+  const people = members.filter((m) => !m.hasLeft).map((m) => m.name);
 
   if (periods.length === 0) {
     return (
       <div className="max-w-2xl mx-auto space-y-4">
-        <SettleNavbar />
+        <PageNavbar title="Settle Up" />
         <section className="rounded-2xl bg-card border border-border/50 p-6 text-center">
           <p className="text-sm font-semibold mb-1">{closedPeriods.length > 0
               ? "Every month is closed"
@@ -119,13 +110,8 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-      className="max-w-2xl mx-auto"
-    >
-      <SettleNavbar />
+    <div className="max-w-2xl mx-auto">
+      <PageNavbar title="Settle Up" />
 
       <div className="space-y-4">
         <PeriodSelector
@@ -135,29 +121,35 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
           onSelect={setSelectedId}
         />
 
-        <SettlementOverviewCard
-          balance={balance}
-          periodId={periodId}
-          periods={periods}
-          balances={balances}
-        />
+        {suggestions.length === 0 ? (
+          <SettledCard
+            title="All settled up"
+            text={
+              selectedPeriod
+                ? `Nobody owes anything for ${periodLabel}.`
+                : "Nobody in the group owes anything."
+            }
+            people={people}
+          />
+        ) : (
+          <>
+            <SettlementOverviewCard
+              balance={computeUserBalance(shownBalances, currentUserMemberId)}
+              balances={shownBalances}
+              periodLabel={periodLabel}
+            />
 
-        <SettlementOptions
-          suggestions={suggestions}
-          members={members}
-          currentUserMemberId={currentUserMemberId}
-          isAdmin={isAdmin}
-          periodId={periodId}
-          periods={periods}
-          onSettle={setConfirmTarget}
-        />
+            <SettlementOptions
+              suggestions={suggestions}
+              members={members}
+              currentUserMemberId={currentUserMemberId}
+              isAdmin={isAdmin}
+              onSettle={setConfirmTarget}
+            />
+          </>
+        )}
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, delay: 0.15 }}
-        >
-          <Button
+        <Button
             variant="outline"
             onClick={() => setManualModalOpen(true)}
             className="w-full h-11 rounded-xl"
@@ -165,13 +157,12 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
             <PlusIcon className="size-4" />
             Record Custom Settlement
           </Button>
-        </motion.div>
 
         {isAdmin && (
           <CloseMonth
             groupId={groupId}
-            period={period}
-            balances={periodBalances}
+            period={selectedPeriod}
+            balances={shownBalances}
           />
         )}
 
@@ -203,8 +194,8 @@ export function SettleUp({ settlementData, groupId }: SettleUpProps) {
         members={members}
         periods={periods}
         isAdmin={isAdmin}
-        onSubmit={handleSettle}
+        onSubmit={settle}
       />
-    </motion.div>
+    </div>
   );
 }

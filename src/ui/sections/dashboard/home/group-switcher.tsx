@@ -8,7 +8,6 @@ import {
   KeyRoundIcon,
   UsersIcon,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { Popover } from "radix-ui";
 import { cn } from "@/ui/utils";
 import { BottomSheet } from "@/ui/shared/bottom-sheet";
@@ -110,8 +109,7 @@ interface TriggerProps {
 function Trigger(props: TriggerProps) {
   const { activeGroupName, activeGroupMembersCount, open } = props;
   return (
-    <motion.button
-      whileTap={{ scale: 0.97 }}
+    <button
       className={cn(
         "w-full flex items-center gap-3 p-3 rounded-2xl",
         "bg-card border border-border/50 hover:bg-accent/50 transition-colors",
@@ -126,7 +124,7 @@ function Trigger(props: TriggerProps) {
       <div className="flex-1 text-left min-w-0">
         <p className="text-sm font-semibold truncate">{activeGroupName}</p>
         <p className="text-xs text-muted-foreground">
-          {activeGroupMembersCount} members
+          {activeGroupMembersCount} {activeGroupMembersCount === 1 ? "member" : "members"}
         </p>
       </div>
       <ChevronDownIcon
@@ -135,7 +133,7 @@ function Trigger(props: TriggerProps) {
           open && "rotate-180",
         )}
       />
-    </motion.button>
+    </button>
   );
 }
 
@@ -153,9 +151,8 @@ function GroupList(props: GroupListProps) {
   return (
     <div className="py-1">
       {groups.map((group) => (
-        <motion.button
+        <button
           key={group.id}
-          whileTap={{ scale: 0.97 }}
           onClick={() => onGroupChange(group.id)}
           className={cn(
             "w-full flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors text-left",
@@ -171,13 +168,13 @@ function GroupList(props: GroupListProps) {
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold truncate">{group.name}</p>
             <p className="text-xs text-muted-foreground">
-              {group.memberCount} members
+              {group.memberCount} {group.memberCount === 1 ? "member" : "members"}
             </p>
           </div>
           {group.id === activeGroupId && (
             <CheckIcon className="size-4 text-primary shrink-0" />
           )}
-        </motion.button>
+        </button>
       ))}
 
       <div className="border-t border-border mt-1 pt-1 px-2 space-y-1">

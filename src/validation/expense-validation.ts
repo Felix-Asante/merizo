@@ -5,6 +5,7 @@ export const expenseSchema = z
   .object({
     title: z
       .string(INPUT_REQUIRED_INVALID_ERROR_MESSAGE)
+      .trim()
       .min(1, "Title is required"),
     amount: z
       .number(INPUT_REQUIRED_INVALID_ERROR_MESSAGE)

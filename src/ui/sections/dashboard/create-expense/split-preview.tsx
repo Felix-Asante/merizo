@@ -3,7 +3,6 @@
 import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { motion } from "framer-motion";
 import { ArrowRightIcon, ChevronDownIcon } from "lucide-react";
 import { cn } from "@/ui/utils";
 import { UserAvatar } from "@/ui/shared/avatar";
@@ -51,12 +50,7 @@ export function SplitPreview({ members, currentUserId }: SplitPreviewProps) {
   const hiddenCount = preview.length - COLLAPSED_LIMIT;
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: 0.25 }}
-      className="rounded-2xl bg-card border border-border/50 p-4"
-    >
+    <section className="rounded-2xl bg-card border border-border/50 p-4">
       <h3 className="text-sm font-semibold text-muted-foreground mb-3">
         Split preview
       </h3>
@@ -107,6 +101,6 @@ export function SplitPreview({ members, currentUserId }: SplitPreviewProps) {
           />
         </button>
       )}
-    </motion.section>
+    </section>
   );
 }

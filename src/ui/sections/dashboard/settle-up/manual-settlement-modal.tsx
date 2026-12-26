@@ -1,5 +1,7 @@
 "use client";
 
+import { getToday } from "@/utils/date";
+import { cleanAmountInput } from "@/utils/money";
 import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
 import { useForm, useFormContext, useWatch } from "react-hook-form";
@@ -64,7 +66,7 @@ export function ManualSettlementModal({
       toId: "",
       amount: 0,
       note: "",
-      date: new Date().toISOString().split("T")[0],
+      date: getToday(),
     },
   });
 
@@ -166,7 +168,7 @@ export function ManualSettlementModal({
               <Dialog.Title className="text-base font-semibold">
                 Record Settlement
               </Dialog.Title>
-              <Dialog.Close className="p-1.5 rounded-lg hover:bg-accent transition-colors">
+              <Dialog.Close aria-label="Close" className="p-1.5 rounded-lg hover:bg-accent transition-colors">
                 <XIcon className="size-4 text-muted-foreground" />
               </Dialog.Close>
             </div>
@@ -196,10 +198,10 @@ function PeriodField({ periods }: { periods: SettlementPeriod[] }) {
           <FormLabel>Period</FormLabel>
           <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {periods.map((period) => (
-              <motion.button
+              <button
                 key={period.id}
                 type="button"
-                whileTap={{ scale: 0.95 }}
+                aria-pressed={field.value === period.id}
                 onClick={() => field.onChange(period.id)}
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs whitespace-nowrap border transition-colors",
@@ -210,7 +212,7 @@ function PeriodField({ periods }: { periods: SettlementPeriod[] }) {
               >
                 <CalendarIcon className="size-3" />
                 <span>{formatPeriodLabel(period.year, period.month)}</span>
-              </motion.button>
+              </button>
             ))}
           </div>
           <FormMessage />
@@ -240,10 +242,10 @@ function MemberSelector({
           <FormLabel>{label}</FormLabel>
           <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {members.map((member) => (
-              <motion.button
+              <button
                 key={member.id}
                 type="button"
-                whileTap={{ scale: 0.95 }}
+                aria-pressed={field.value === member.id}
                 onClick={() => field.onChange(member.id)}
                 className={cn(
                   "flex items-center gap-2 px-3 py-2 rounded-xl text-sm whitespace-nowrap border transition-colors",
@@ -255,10 +257,10 @@ function MemberSelector({
                 <UserAvatar
                   name={member.name}
                   size="sm"
-                  className="size-6 text-[10px]"
+                  className="size-6 text-[0.625rem]"
                 />
                 <span>{member.isCurrentUser ? "You" : member.name}</span>
-              </motion.button>
+              </button>
             ))}
           </div>
           <FormMessage />
@@ -289,8 +291,8 @@ function AmountField() {
               inputMode="decimal"
               value={display}
               onChange={(e) => {
-                const raw = e.target.value;
-                if (raw === "" || /^\d*\.?\d{0,2}$/.test(raw)) {
+                const raw = cleanAmountInput(e.target.value);
+                if (raw !== null) {
                   setDisplay(raw);
                   field.onChange(raw === "" ? 0 : parseFloat(raw) || 0);
                 }
@@ -299,6 +301,7 @@ function AmountField() {
                 field.onBlur();
                 if (field.value > 0) setDisplay(field.value.toFixed(2));
               }}
+              aria-label="Amount"
               placeholder="0.00"
               className="h-11 rounded-xl pl-14"
             />

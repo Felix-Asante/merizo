@@ -6,15 +6,11 @@ import {
   type ExpenseFormValues,
 } from "@/validation/expense-validation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ExpenseInfoSection } from "./expense-info-section";
-import { PaidBySection } from "./paid-by-section";
-import { SplitBetweenSection } from "./split-between-section";
-import { SplitMethodSection } from "./split-method-section";
-import { SplitPreview } from "./split-preview";
+import { ExpenseOptions } from "./expense-options";
 import { SubmitButton } from "./submit-button";
 import type { ExpenseFormData } from "@/types/expenses";
 import { useCurrency } from "@/hooks/use-currency";
@@ -22,9 +18,33 @@ import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { createExpense, updateExpense } from "@/services/expenses/expense-actions";
 import { Logger } from "@/lib/logger";
 import { distributeEvenly } from "@/utils/expense/split-calculator";
+import { getToday } from "@/utils/date";
 import { useRouter } from "next/navigation";
 
 const logger = new Logger("ExpenseForm");
+
+type LastChoices = Pick<ExpenseFormValues, "paidById" | "splitMethod">;
+const storageKey = (groupId: string) => `merizo:last-expense:${groupId}`;
+
+function readLastChoices(groupId: string): LastChoices | null {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey(groupId)) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+function saveLastChoices(groupId: string, values: LastChoices) {
+  try {
+    const { paidById, splitMethod } = values;
+    localStorage.setItem(
+      storageKey(groupId),
+      JSON.stringify({ paidById, splitMethod }),
+    );
+  } catch {
+    // Storage can be blocked. It's only a convenience.
+  }
+}
 
 export function ExpenseForm({ data }: { data: ExpenseFormData }) {
   const { groupId, currentMemberId, members, expense } = data;
@@ -48,10 +68,18 @@ export function ExpenseForm({ data }: { data: ExpenseFormData }) {
   });
 
   useEffect(() => {
-    if (!form.getValues("date")) {
-      form.setValue("date", new Date().toISOString().split("T")[0]);
+    if (expense) return;
+    form.setValue("date", getToday());
+
+    // Start from the choices used last time in this group
+    const last = readLastChoices(groupId);
+    if (members.some((m) => m.id === last?.paidById)) {
+      form.setValue("paidById", last!.paidById);
     }
-  }, [form]);
+    if (last?.splitMethod === "percentage") {
+      form.setValue("splitMethod", "percentage");
+    }
+  }, [expense, form, groupId, members]);
 
   const splitMethod = form.watch("splitMethod");
   const participantIds = form.watch("participantIds");
@@ -90,6 +118,7 @@ export function ExpenseForm({ data }: { data: ExpenseFormData }) {
         return;
       }
 
+      if (!expense) saveLastChoices(groupId, values);
       setIsSuccess(true);
       toast.success(expense ? "Expense updated" : "Expense added successfully!");
       setTimeout(
@@ -106,27 +135,16 @@ export function ExpenseForm({ data }: { data: ExpenseFormData }) {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-      className="max-w-2xl mx-auto"
-    >
+    <div className="max-w-2xl mx-auto">
       <PageNavbar title={expense ? "Edit Expense" : "Add Expense"} />
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
           <ExpenseInfoSection />
-          <PaidBySection
+          <ExpenseOptions
             members={members}
-          />
-          <SplitBetweenSection
-            members={members}
-          />
-          <SplitMethodSection members={members} />
-          <SplitPreview
-            members={members}
-            currentUserId={currentMemberId}
+            currentMemberId={currentMemberId}
+            defaultOpen={!!expense}
           />
           <SubmitButton
             isLoading={form.formState.isSubmitting}
@@ -135,6 +153,6 @@ export function ExpenseForm({ data }: { data: ExpenseFormData }) {
           />
         </form>
       </Form>
-    </motion.div>
+    </div>
   );
 }

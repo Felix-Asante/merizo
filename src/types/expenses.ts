@@ -55,12 +55,14 @@ export type ExpenseDetails = {
 
 export type ActivityItem = {
   id: string;
-  title: string;
+  kind: "expense" | "settlement";
+  /** The settlement's note, if it has one. */
+  title: string | null;
   amount: number;
-  paidByName: string;
-  paidByMemberId: string;
-  isCurrentUser: boolean;
-  userSplitAmount: number;
-  createdAt: Date;
-  periodStatus: string;
+  /** YYYY-MM-DD */
+  date: string;
+  from: { id: string; name: string };
+  to: { id: string; name: string } | null;
+  /** The current member's share of an expense. */
+  myShare: number;
 };

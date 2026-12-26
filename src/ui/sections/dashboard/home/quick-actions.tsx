@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import { PlusIcon, HandCoinsIcon, UsersIcon, UserPlusIcon } from "lucide-react";
 import { cn } from "@/ui/utils";
 
@@ -60,16 +59,12 @@ export function QuickActions({ activeGroupId, onInvite }: QuickActionsProps) {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: 0.08 }}
+    <div
     >
       <div className="flex gap-3 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {actions.map((action) => (
-          <motion.button
+          <button
             key={action.id}
-            whileTap={{ scale: 0.97 }}
             onClick={() => handleAction(action)}
             className={cn(
               "flex flex-col items-center gap-2 min-w-[80px] sm:min-w-[120px] p-3 rounded-2xl",
@@ -87,9 +82,9 @@ export function QuickActions({ activeGroupId, onInvite }: QuickActionsProps) {
             <span className="text-xs font-medium text-foreground whitespace-nowrap">
               {action.label}
             </span>
-          </motion.button>
+          </button>
         ))}
       </div>
-    </motion.div>
+    </div>
   );
 }

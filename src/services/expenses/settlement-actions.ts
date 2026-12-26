@@ -6,7 +6,13 @@ import { ExpenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
 import { GroupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
 import { Logger } from "@/lib/logger";
-import { generateSuggestions, isMonthOver } from "@/lib/settlement-engine";
+import {
+  ALL_MONTHS,
+  allocatePayment,
+  combineSuggestions,
+  generateSuggestions,
+  isMonthOver,
+} from "@/lib/settlement-engine";
 import { getUserErrorMessage, UserError } from "@/utils/errors/user-error";
 import {
   manualSettlementSchema,
@@ -17,15 +23,18 @@ import { assertGroupMembers, assertOpenPeriod, isGroupAdmin } from "./guards";
 
 const logger = new Logger("SettlementActions");
 
-type ActionResult = Promise<{ error: string | null }>;
 type Repos = { expenses: ExpenseRepo; groups: GroupRepo; log: ActivityLogRepo };
 
-async function runForUser(
+type ActionResult<T> = Promise<
+  { error: null; data: T } | { error: string; data: null }
+>;
+
+async function runForUser<T>(
   name: string,
-  action: (userId: string, repos: Repos) => Promise<void>,
-): ActionResult {
+  action: (userId: string, repos: Repos) => Promise<T>,
+): ActionResult<T> {
   try {
-    await withAuthenticatedUser((user) =>
+    const data = await withAuthenticatedUser((user) =>
       withTransaction((tx) =>
         action(user.id, {
           expenses: new ExpenseRepo(tx),
@@ -35,17 +44,18 @@ async function runForUser(
       ),
     );
     revalidatePath("/", "layout");
-    return { error: null };
+    return { error: null, data };
   } catch (error) {
     logger.error(`Failed to ${name}`, error as Error);
-    return { error: getUserErrorMessage(error) };
+    return { error: getUserErrorMessage(error), data: null };
   }
 }
 
+/** A period id of ALL_MONTHS spreads the payment over the open months. */
 export async function recordSettlement(
   groupId: string,
   values: ManualSettlementFormValues,
-): ActionResult {
+): ActionResult<{ settlementIds: string[] }> {
   return runForUser("record settlement", async (userId, repos) => {
     const body = manualSettlementSchema.parse(values);
     const me = await assertGroupMembers(
@@ -58,70 +68,103 @@ export async function recordSettlement(
     if (![body.fromId, body.toId].includes(me.id) && !isGroupAdmin(me.role)) {
       throw new UserError("You can only record payments you made or received.");
     }
-    const period = await assertOpenPeriod(repos.groups, groupId, body.periodId);
 
-    await repos.expenses.createSettlement(
-      period.id,
-      [
-        {
+    const parts =
+      body.periodId === ALL_MONTHS
+        ? await allocateAcrossMonths(repos, groupId, body)
+        : [{ periodId: body.periodId, amount: body.amount }];
+
+    const settlementIds: string[] = [];
+    for (const part of parts) {
+      const period = await assertOpenPeriod(
+        repos.groups,
+        groupId,
+        part.periodId,
+      );
+      const settlement = await repos.expenses.createSettlement(
+        period.id,
+        [
+          {
+            fromMemberId: body.fromId,
+            toMemberId: body.toId,
+            amount: part.amount.toString(),
+          },
+        ],
+        { note: body.note, settledOn: body.date },
+      );
+      settlementIds.push(settlement.id);
+      await repos.log.add(groupId, me.id, {
+        action: "settlement_recorded",
+        data: {
+          amount: part.amount,
           fromMemberId: body.fromId,
           toMemberId: body.toId,
-          amount: body.amount.toString(),
-        },
-      ],
-      { note: body.note, settledOn: body.date },
-    );
-    await repos.log.add(groupId, me.id, {
-      action: "settlement_recorded",
-      data: {
-        amount: body.amount,
-        fromMemberId: body.fromId,
-        toMemberId: body.toId,
-        year: period.year,
-        month: period.month,
-      },
-    });
-  });
-}
-
-export async function undoSettlement(
-  groupId: string,
-  settlementId: string,
-): ActionResult {
-  return runForUser("undo settlement", async (userId, repos) => {
-    const me = await assertGroupMembers(repos.groups, groupId, userId);
-    const items = await repos.expenses.getSettlementItems(groupId, settlementId);
-    if (items.length === 0) {
-      throw new UserError("This settlement was already undone.");
-    }
-    const isInvolved = items.some(
-      (i) => i.fromMemberId === me.id || i.toMemberId === me.id,
-    );
-    if (!isInvolved && !isGroupAdmin(me.role)) {
-      throw new UserError(
-        "Only the people in this payment or a group admin can undo it.",
-      );
-    }
-    const period = await assertOpenPeriod(
-      repos.groups,
-      groupId,
-      items[0].periodId,
-    );
-    if (!(await repos.expenses.deleteSettlement(settlementId))) {
-      throw new UserError("This settlement was already undone.");
-    }
-
-    for (const item of items) {
-      await repos.log.add(groupId, me.id, {
-        action: "settlement_undone",
-        data: {
-          amount: Number(item.amount),
-          fromMemberId: item.fromMemberId,
-          toMemberId: item.toMemberId,
           year: period.year,
           month: period.month,
         },
       });
+    }
+    return { settlementIds };
+  });
+}
+
+async function allocateAcrossMonths(
+  { groups, expenses }: Repos,
+  groupId: string,
+  body: ManualSettlementFormValues,
+) {
+  // Locked first, so two payments at once can't both clear the same debt
+  const periods = await groups.lockOpenPeriods(groupId);
+  const balances = await expenses.getMemberBalances(groupId);
+  const debt = combineSuggestions(balances, periods).find(
+    (s) => s.from === body.fromId && s.to === body.toId,
+  );
+  if (!debt || body.amount > debt.amount) {
+    throw new UserError("The balances just changed. Check them and try again.");
+  }
+  return allocatePayment(debt.parts, body.amount);
+}
+
+export async function undoSettlement(
+  groupId: string,
+  settlementIds: string[],
+): ActionResult<void> {
+  return runForUser("undo settlement", async (userId, repos) => {
+    const me = await assertGroupMembers(repos.groups, groupId, userId);
+    for (const settlementId of settlementIds) {
+      const items = await repos.expenses.getSettlementItems(groupId, settlementId);
+      if (items.length === 0) {
+        throw new UserError("This settlement was already undone.");
+      }
+      const isInvolved = items.some(
+        (i) => i.fromMemberId === me.id || i.toMemberId === me.id,
+      );
+      if (!isInvolved && !isGroupAdmin(me.role)) {
+        throw new UserError(
+          "Only the people in this payment or a group admin can undo it.",
+        );
+      }
+      const period = await assertOpenPeriod(
+        repos.groups,
+        groupId,
+        items[0].periodId,
+      );
+      if (!(await repos.expenses.deleteSettlement(settlementId))) {
+        throw new UserError("This settlement was already undone.");
+      }
+
+      for (const item of items) {
+        await repos.log.add(groupId, me.id, {
+          action: "settlement_undone",
+          data: {
+            amount: Number(item.amount),
+            fromMemberId: item.fromMemberId,
+            toMemberId: item.toMemberId,
+            year: period.year,
+            month: period.month,
+          },
+        });
+      }
     }
   });
 }
@@ -130,7 +173,7 @@ export async function setMonthClosed(
   groupId: string,
   periodId: string,
   closed: boolean,
-): ActionResult {
+): ActionResult<void> {
   return runForUser("change month status", async (userId, repos) => {
     const me = await assertGroupMembers(repos.groups, groupId, userId);
     if (!isGroupAdmin(me.role)) {

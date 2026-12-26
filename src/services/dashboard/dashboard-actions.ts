@@ -4,9 +4,8 @@ import { withAuthenticatedUser } from "@/lib/auth/server";
 import { expenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
 import { groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { Logger } from "@/lib/logger";
-import { computeUserBalance } from "@/lib/settlement-engine";
+import { combineSuggestions, computeUserBalance } from "@/lib/settlement-engine";
 import type { DashboardData } from "@/types";
-import type { ActivityItem } from "@/types/expenses";
 import { unstable_rethrow } from "next/navigation";
 
 const logger = new Logger("DashboardActions");
@@ -21,36 +20,35 @@ export async function getDashboardData(
         throw new Error("You are not a member of this group");
       }
 
-      const [balances, recentActivity] = await Promise.all([
+      const [balances, periods, members, recent] = await Promise.all([
         expenseRepo.getMemberBalances(groupId),
-        groupRepo.getRecentActivity(groupId, 5),
+        groupRepo.getGroupPeriods(groupId),
+        groupRepo.getGroupMembers(groupId),
+        groupRepo.getActivityFeed(groupId, activeMember.id, {
+          limit: 5,
+          orderBy: "created",
+        }),
       ]);
 
-      const expenseIds = recentActivity.map((e) => e.id);
-      const userSplits = await groupRepo.getUserSplitsForExpenses(
-        expenseIds,
-        activeMember.id,
-      );
-
-      const splitsMap = new Map(
-        userSplits.map((s) => [s.expenseId, Number(s.splitAmount)]),
-      );
-
-      const activities: ActivityItem[] = recentActivity.map((e) => ({
-        id: e.id,
-        title: e.title,
-        amount: Number(e.amount),
-        paidByName: e.paidByName,
-        paidByMemberId: e.paidByMemberId,
-        isCurrentUser: e.paidByMemberId === activeMember.id,
-        userSplitAmount: splitsMap.get(e.id) ?? 0,
-        createdAt: e.createdAt,
-        periodStatus: e.periodStatus,
-      }));
-
       return {
+        groupId,
         balance: computeUserBalance(balances, activeMember.id),
-        activities,
+        debts: combineSuggestions(balances, periods).filter(
+          (s) => s.from === activeMember.id || s.to === activeMember.id,
+        ),
+        members: members.map((m) => ({
+          id: m.id,
+          name: m.name,
+          isCurrentUser: m.id === activeMember.id,
+          hasLeft: !!m.leftAt,
+        })),
+        people: [
+          user.name,
+          ...members
+            .filter((m) => !m.leftAt && m.id !== activeMember.id)
+            .map((m) => m.name),
+        ],
+        activities: recent.items,
         currentMemberId: activeMember.id,
         userName: user.name,
       };

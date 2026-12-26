@@ -2,8 +2,16 @@
 
 import { ArrowLeftIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 
-export function PageNavbar({ title }: { title: string }) {
+export function PageNavbar({
+  title,
+  children,
+}: {
+  title: string;
+  /** Shown on the right. */
+  children?: ReactNode;
+}) {
   const router = useRouter();
 
   return (
@@ -16,7 +24,8 @@ export function PageNavbar({ title }: { title: string }) {
       >
         <ArrowLeftIcon className="size-5" />
       </button>
-      <h1 className="text-lg font-semibold">{title}</h1>
+      <h1 className="flex-1 text-lg font-semibold">{title}</h1>
+      {children}
     </nav>
   );
 }

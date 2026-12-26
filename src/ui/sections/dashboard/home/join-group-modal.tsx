@@ -34,7 +34,7 @@ export function JoinGroupModal({ open, onClose, onJoin }: JoinGroupModalProps) {
               <Dialog.Title className="text-base font-semibold">
                 Join with Code
               </Dialog.Title>
-              <Dialog.Close className="p-1.5 rounded-lg hover:bg-accent transition-colors">
+              <Dialog.Close aria-label="Close" className="p-1.5 rounded-lg hover:bg-accent transition-colors">
                 <XIcon className="size-4 text-muted-foreground" />
               </Dialog.Close>
             </div>

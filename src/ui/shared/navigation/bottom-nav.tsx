@@ -36,12 +36,9 @@ export function BottomNav() {
         ))}
 
         <Link href="/expenses" aria-label="Add expense" className="relative -mt-5">
-          <motion.div
-            whileTap={{ scale: 0.9 }}
-            className="flex items-center justify-center size-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25"
-          >
+          <div className="flex items-center justify-center size-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25">
             <PlusIcon className="size-6" />
-          </motion.div>
+          </div>
         </Link>
 
         {tabs.slice(2).map((tab) => (
@@ -72,6 +69,7 @@ function NavTab({
   return (
     <Link
       href={href}
+      aria-current={isActive ? "page" : undefined}
       className="relative flex flex-col items-center gap-1 px-2 py-2"
     >
       <Icon
@@ -82,7 +80,7 @@ function NavTab({
       />
       <span
         className={cn(
-          "text-[10px] transition-colors",
+          "text-xs transition-colors",
           isActive ? "text-primary font-medium" : "text-muted-foreground",
         )}
       >

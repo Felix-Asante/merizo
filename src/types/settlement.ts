@@ -2,6 +2,7 @@ export type SettleMember = {
   id: string;
   name: string;
   isCurrentUser: boolean;
+  hasLeft: boolean;
 };
 
 export type SettlementPeriod = {

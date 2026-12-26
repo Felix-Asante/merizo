@@ -1,34 +1,101 @@
-import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import { getActiveOrganizationId } from "@/lib/auth/server";
 import { getActivityPageData } from "@/services/activity/activity-actions";
-import { ActivityPage } from "@/ui/sections/dashboard/activity";
-import { Skeleton } from "@/ui/base/skeleton";
+import { buttonVariants } from "@/ui/base/button";
+import { ActivityFilters } from "@/ui/sections/dashboard/activity/activity-filters";
+import { ActivityList } from "@/ui/sections/dashboard/activity/activity-list";
+import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 
-function ActivityShimmer() {
+type Params = Partial<Record<"member" | "month" | "q" | "page", string>>;
+
+export default async function ActivityRoute({
+  searchParams,
+}: {
+  searchParams: Promise<Record<keyof Params, string | string[] | undefined>>;
+}) {
+  const groupId = await getActiveOrganizationId();
+  if (!groupId) redirect("/");
+
+  const raw = await searchParams;
+  const text = (key: keyof Params) =>
+    typeof raw[key] === "string" ? raw[key].trim() || undefined : undefined;
+  const filters = { member: text("member"), month: text("month"), q: text("q") };
+  const page = Math.min(Math.max(1, Number(text("page")) | 0), 1e6);
+  const hasFilters = Object.values(filters).some(Boolean);
+
+  const data = await getActivityPageData(groupId, {
+    memberId: filters.member,
+    periodId: filters.month,
+    search: filters.q,
+    page,
+  });
+
+  const pageLink = (to: number) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) params.set(key, value);
+    }
+    params.set("page", String(to));
+    return `/activity?${params}`;
+  };
+  const button = buttonVariants({ variant: "outline", size: "sm" });
+
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      <Skeleton className="h-10 w-24 rounded" />
-      <Skeleton className="h-12 w-full rounded-xl" />
-      <Skeleton className="h-[320px] rounded-2xl" />
+      <PageNavbar title="Activity">
+        <Link
+          href="/history"
+          className="text-sm text-primary font-medium hover:underline"
+        >
+          Change history
+        </Link>
+      </PageNavbar>
+
+      <ActivityFilters
+        members={data.members}
+        periods={data.periods}
+        values={filters}
+      >
+        {data.items.length > 0 ? (
+          <ActivityList
+            items={data.items}
+            currentMemberId={data.currentMemberId}
+          />
+        ) : (
+          <div className="rounded-2xl bg-card border border-border/50 py-10 px-4 text-center">
+            <p className="text-sm font-medium mb-1">
+              {hasFilters ? "Nothing matches" : "No activity yet"}
+            </p>
+            <p className="text-xs text-muted-foreground mb-4">
+              {hasFilters
+                ? "Try another person, month or search."
+                : "Expenses and payments will appear here."}
+            </p>
+            <Link href={hasFilters ? "/activity" : "/expenses"} className={button}>
+              {hasFilters ? "Clear filters" : "Add Expense"}
+            </Link>
+          </div>
+        )}
+
+        {data.totalPages > 1 && (
+          <div className="flex items-center justify-center gap-3 pt-4">
+            {page > 1 && (
+              <Link href={pageLink(page - 1)} className={button}>
+                Newer
+              </Link>
+            )}
+            <span className="text-xs text-muted-foreground">
+              Page {page} of {data.totalPages}
+            </span>
+            {page < data.totalPages && (
+              <Link href={pageLink(page + 1)} className={button}>
+                Older
+              </Link>
+            )}
+          </div>
+        )}
+      </ActivityFilters>
     </div>
-  );
-}
-
-async function ActivityLoader() {
-  const activeGroupId = await getActiveOrganizationId();
-  if (!activeGroupId) redirect("/");
-
-  const { data } = await getActivityPageData(activeGroupId);
-  if (!data) throw new Error("Failed to load activity data");
-
-  return <ActivityPage groupId={activeGroupId} initialData={data} />;
-}
-
-export default function ActivityRoute() {
-  return (
-    <Suspense fallback={<ActivityShimmer />}>
-      <ActivityLoader />
-    </Suspense>
   );
 }

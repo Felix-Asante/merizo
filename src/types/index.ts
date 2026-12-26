@@ -1,4 +1,6 @@
+import type { CombinedSuggestion, UserBalance } from "@/lib/settlement-engine";
 import type { ActivityItem } from "./expenses";
+import type { SettleMember } from "./settlement";
 
 export type CurrencyOption = {
   code: string;
@@ -23,7 +25,13 @@ export type SplitPreviewItem = {
 };
 
 export type DashboardData = {
-  balance: { youOwe: number; youAreOwed: number };
+  groupId: string;
+  balance: UserBalance;
+  /** What the current member has to pay or receive, over all open months. */
+  debts: CombinedSuggestion[];
+  members: SettleMember[];
+  /** Names of everyone still in the group, starting with the current member. */
+  people: string[];
   activities: ActivityItem[];
   currentMemberId: string;
   userName: string;

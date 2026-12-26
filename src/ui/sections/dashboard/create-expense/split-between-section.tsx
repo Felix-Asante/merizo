@@ -9,7 +9,6 @@ import { UserAvatar } from "@/ui/shared/avatar";
 import { BottomSheet } from "@/ui/shared/bottom-sheet";
 import { cn } from "@/ui/utils";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
-import { motion } from "framer-motion";
 import { CheckIcon, SearchIcon, UsersIcon } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
@@ -137,9 +136,8 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
   );
 
   const trigger = (
-    <motion.button
+    <button
       type="button"
-      whileTap={{ scale: 0.98 }}
       className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border/50 hover:bg-accent/50 transition-colors"
     >
       {selectedMembers.length > 0 ? (
@@ -170,16 +168,11 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
         </p>
       </div>
       <span className="text-xs text-primary font-medium shrink-0">Edit</span>
-    </motion.button>
+    </button>
   );
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: 0.15 }}
-      className="rounded-2xl bg-card border border-border/50 p-4"
-    >
+    <section className="rounded-2xl bg-card border border-border/50 p-4">
       <h3 className="text-sm font-semibold text-muted-foreground mb-3">
         Split between
       </h3>
@@ -220,6 +213,6 @@ export function SplitBetweenSection(props: SplitBetweenSectionProps) {
       )}
 
       {error && <p className="text-xs text-destructive mt-2">{error}</p>}
-    </motion.section>
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { CopyIcon, CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/ui/utils";
@@ -20,7 +20,7 @@ export function GroupCodeDisplay({ code, className }: GroupCodeDisplayProps) {
       setCopied(true);
       toast.success("Code copied!");
       setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
+    } catch {
       toast.error("Failed to copy code");
     }
   };
@@ -35,9 +35,9 @@ export function GroupCodeDisplay({ code, className }: GroupCodeDisplayProps) {
       <p className="flex-1 text-center text-2xl font-bold tracking-[0.3em] font-mono">
         {code}
       </p>
-      <motion.button
+      <button
         type="button"
-        whileTap={{ scale: 0.9 }}
+        aria-label="Copy group code"
         onClick={handleCopy}
         className="p-2.5 rounded-xl bg-primary/10 hover:bg-primary/20 transition-colors"
       >
@@ -60,7 +60,7 @@ export function GroupCodeDisplay({ code, className }: GroupCodeDisplayProps) {
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.button>
+      </button>
     </div>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from "react";
 import { useFormContext } from "react-hook-form";
-import { motion } from "framer-motion";
 import { SearchIcon, ChevronDownIcon, CheckIcon } from "lucide-react";
 import { Popover } from "radix-ui";
 import { cn } from "@/ui/utils";
@@ -16,12 +15,7 @@ import { GROUP_TYPES, CURRENCIES } from "@/config/constants";
 
 export function GroupDetailsSection() {
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: 0.05 }}
-      className="rounded-2xl bg-card border border-border/50 p-4 space-y-4"
-    >
+    <section className="rounded-2xl bg-card border border-border/50 p-4 space-y-4">
       <FormInput
         name="name"
         label="Group Name"
@@ -29,7 +23,7 @@ export function GroupDetailsSection() {
       />
       <GroupTypeSelector />
       <CurrencySelector />
-    </motion.section>
+    </section>
   );
 }
 
@@ -45,10 +39,10 @@ function GroupTypeSelector() {
       </label>
       <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {GROUP_TYPES.map((type) => (
-          <motion.button
+          <button
             key={type.value}
             type="button"
-            whileTap={{ scale: 0.95 }}
+            aria-pressed={selectedType === type.value}
             onClick={() =>
               setValue(
                 "type",
@@ -64,7 +58,7 @@ function GroupTypeSelector() {
           >
             <span>{type.emoji}</span>
             <span>{type.label}</span>
-          </motion.button>
+          </button>
         ))}
       </div>
     </div>
@@ -95,9 +89,8 @@ function CurrencySelector() {
         const selected = CURRENCIES.find((c) => c.code === field.value);
 
         const trigger = (
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.98 }}
             className="w-full flex items-center justify-between p-3 rounded-xl border border-border/50 hover:bg-accent/50 transition-colors"
           >
             <span className="text-sm font-medium">
@@ -111,7 +104,7 @@ function CurrencySelector() {
                 open && "rotate-180",
               )}
             />
-          </motion.button>
+          </button>
         );
 
         const currencyList = (

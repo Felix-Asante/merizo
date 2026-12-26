@@ -1,8 +1,9 @@
 "use client";
 
+import { cleanAmountInput } from "@/utils/money";
 import { useCurrency } from "@/hooks/use-currency";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Dialog } from "radix-ui";
 import {
   ArrowRightIcon,
@@ -104,10 +105,8 @@ export function SettleModal({
             <p className="text-base font-semibold">Settlement recorded!</p>
           </motion.div>
         ) : (
-          <motion.div
+          <div
             key="confirm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
             className="space-y-5"
           >
             <div className="flex items-center justify-center gap-4 py-4">
@@ -186,11 +185,10 @@ export function SettleModal({
                         inputMode="decimal"
                         value={customAmount}
                         onChange={(e) => {
-                          const raw = e.target.value;
-                          if (raw === "" || /^\d*\.?\d{0,2}$/.test(raw)) {
-                            setCustomAmount(raw);
-                          }
+                          const raw = cleanAmountInput(e.target.value);
+                          if (raw !== null) setCustomAmount(raw);
                         }}
+                        aria-label="Amount"
                         placeholder="0.00"
                         className="h-11 rounded-xl pl-14"
                       />
@@ -206,6 +204,7 @@ export function SettleModal({
             <Input
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              aria-label="Note"
               placeholder="Add a note (optional)"
               className="h-10 rounded-xl text-sm"
             />
@@ -224,7 +223,7 @@ export function SettleModal({
                 `Settle ${format(settlementAmount)}`
               )}
             </Button>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>
@@ -245,7 +244,7 @@ export function SettleModal({
               <Dialog.Title className="text-base font-semibold">
                 Settle Up
               </Dialog.Title>
-              <Dialog.Close className="p-1.5 rounded-lg hover:bg-accent transition-colors">
+              <Dialog.Close aria-label="Close" className="p-1.5 rounded-lg hover:bg-accent transition-colors">
                 <XIcon className="size-4 text-muted-foreground" />
               </Dialog.Close>
             </div>

@@ -9,7 +9,6 @@ import { UserAvatar } from "@/ui/shared/avatar";
 import { BottomSheet } from "@/ui/shared/bottom-sheet";
 import { cn } from "@/ui/utils";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
-import { motion } from "framer-motion";
 import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
@@ -91,9 +90,8 @@ export function PaidBySection(props: PaidBySectionProps) {
   );
 
   const trigger = (
-    <motion.button
+    <button
       type="button"
-      whileTap={{ scale: 0.98 }}
       className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/5 border border-primary/15 hover:bg-primary/10 transition-colors"
     >
       <UserAvatar name={payer?.name ?? ""} size="sm" />
@@ -106,16 +104,11 @@ export function PaidBySection(props: PaidBySectionProps) {
           open && "rotate-180",
         )}
       />
-    </motion.button>
+    </button>
   );
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: 0.1 }}
-      className="rounded-2xl bg-card border border-border/50 p-4"
-    >
+    <section className="rounded-2xl bg-card border border-border/50 p-4">
       <h3 className="text-sm font-semibold text-muted-foreground mb-3">
         Paid by
       </h3>
@@ -154,6 +147,6 @@ export function PaidBySection(props: PaidBySectionProps) {
           </BottomSheet>
         </>
       )}
-    </motion.section>
+    </section>
   );
 }

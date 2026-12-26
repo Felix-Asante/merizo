@@ -14,19 +14,23 @@ import {
 import type { DashboardData } from "@/types";
 import type { UserGroup } from "@/types/groups";
 import { Button } from "@/ui/base/button";
+import { ActivityItem } from "@/ui/shared/activity-item";
+import { BalanceHeading } from "@/ui/shared/balance-heading";
+import { SettledCard } from "@/ui/shared/settled-card";
 import { InviteMembersModal } from "@/ui/shared/invite-members-modal";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircleIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { ActivityFeed } from "./activity-feed";
+import { DebtList } from "./debt-list";
+import { GettingStarted } from "./getting-started";
 import { DashboardShimmer } from "./dashboard-shimmer";
 import { GroupSwitcher } from "./group-switcher";
 import { JoinGroupModal } from "./join-group-modal";
 import { NoGroupView } from "./no-group-view";
 import { QuickActions } from "./quick-actions";
-import { SummaryBalanceCard } from "./summary-balance-card";
 
 interface DashboardHomeProps {
   groups: UserGroup[];
@@ -130,12 +134,7 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
   const userName = dashboardData?.userName ?? "there";
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-      className="space-y-6 max-w-3xl mx-auto"
-    >
+    <div className="space-y-6 max-w-3xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-y-3">
         <div>
           <h1 className="text-2xl font-bold mb-1">
@@ -195,18 +194,56 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
             transition={{ duration: 0.2 }}
             className="space-y-6"
           >
-            <SummaryBalanceCard
-              totalBalance={
-                dashboardData.balance.youAreOwed - dashboardData.balance.youOwe
-              }
-              youOwe={dashboardData.balance.youOwe}
-              youAreOwed={dashboardData.balance.youAreOwed}
-            />
-            <QuickActions
-              activeGroupId={activeGroup?.id ?? null}
-              onInvite={() => setInviteModalOpen(true)}
-            />
-            <ActivityFeed activities={dashboardData.activities} />
+            {dashboardData.activities.length === 0 ? (
+              <GettingStarted
+                groupName={
+                  groups.find((g) => g.id === dashboardData.groupId)?.name ??
+                  "Your group"
+                }
+                people={dashboardData.people}
+                onInvite={() => setInviteModalOpen(true)}
+              />
+            ) : dashboardData.debts.length === 0 ? (
+              <SettledCard
+                title="You're all settled up"
+                text="You don't owe anyone, and nobody owes you."
+                people={dashboardData.people}
+              />
+            ) : (
+              <section className="rounded-2xl bg-card border border-border/50 p-5">
+                <BalanceHeading balance={dashboardData.balance} />
+              </section>
+            )}
+            <DebtList data={dashboardData} />
+            {/* The guide already covers these for a new group */}
+            {dashboardData.activities.length > 0 && (
+              <QuickActions
+                activeGroupId={activeGroup?.id ?? null}
+                onInvite={() => setInviteModalOpen(true)}
+              />
+            )}
+            {dashboardData.activities.length > 0 && (
+              <section>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-lg font-semibold">Recent activity</h2>
+                  <Link
+                    href="/activity"
+                    className="text-sm text-primary font-medium hover:underline"
+                  >
+                    See all
+                  </Link>
+                </div>
+                <div className="rounded-2xl bg-card border border-border/50 overflow-hidden divide-y divide-border">
+                  {dashboardData.activities.map((item) => (
+                    <ActivityItem
+                      key={item.id}
+                      item={item}
+                      currentMemberId={dashboardData.currentMemberId}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
           </motion.div>
         ) : (
           <DashboardShimmer key="loading" />
@@ -228,6 +265,6 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
           inviteCode={activeGroup?.inviteCode ?? ""}
         />
       )}
-    </motion.div>
+    </div>
   );
 }

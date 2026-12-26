@@ -1,19 +1,16 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { CalendarIcon } from "lucide-react";
-import { cn } from "@/ui/utils";
 import {
+  ALL_MONTHS,
   formatPeriodLabel,
-  getPeriodSettlementStatus,
-  type PeriodSettlementStatus,
+  getSettlementStatus,
 } from "@/lib/settlement-engine";
-import type {
-  SettlementPeriod,
-  PeriodBalance,
-} from "@/types/settlement";
+import type { PeriodBalance, SettlementPeriod } from "@/types/settlement";
+import { cn } from "@/ui/utils";
+import { CheckIcon } from "lucide-react";
 
 interface PeriodSelectorProps {
+  /** Newest first. */
   periods: SettlementPeriod[];
   balances: PeriodBalance[];
   selected: string;
@@ -26,67 +23,48 @@ export function PeriodSelector({
   selected,
   onSelect,
 }: PeriodSelectorProps) {
-  const sortedPeriods = [...periods].sort((a, b) => {
-    if (a.year !== b.year) return b.year - a.year;
-    return b.month - a.month;
-  });
+  // With a single month, "All months" would show the same thing twice
+  if (periods.length < 2) return null;
+
+  const options = [
+    { id: ALL_MONTHS, label: "All months", isSettled: false },
+    ...periods.map((p) => ({
+      id: p.id,
+      label: formatPeriodLabel(p.year, p.month),
+      isSettled:
+        getSettlementStatus(balances.filter((b) => b.periodId === p.id)) ===
+        "settled",
+    })),
+  ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
-      className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    <div
+      role="group"
+      aria-label="Month"
+      className="flex gap-2 overflow-x-auto p-1 -mx-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      {sortedPeriods.map((period) => {
-        const status = getPeriodSettlementStatus(balances, period.id);
-        return (
-          <PeriodChip
-            key={period.id}
-            label={formatPeriodLabel(period.year, period.month)}
-            icon={<CalendarIcon className="size-3.5" />}
-            isActive={selected === period.id}
-            status={status}
-            onClick={() => onSelect(period.id)}
-          />
-        );
-      })}
-    </motion.div>
-  );
-}
-
-function PeriodChip({
-  label,
-  icon,
-  isActive,
-  status,
-  onClick,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  isActive: boolean;
-  status?: PeriodSettlementStatus;
-  onClick: () => void;
-}) {
-  return (
-    <motion.button
-      whileTap={{ scale: 0.97 }}
-      onClick={onClick}
-      className={cn(
-        "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap border transition-colors",
-        isActive
-          ? "bg-primary/10 border-primary/30 text-primary"
-          : "bg-card border-border/50 text-muted-foreground hover:bg-accent",
-      )}
-    >
-      {icon}
-      <span>{label}</span>
-      {status === "partially_settled" && (
-        <span className="size-1.5 rounded-full bg-amber-400" />
-      )}
-      {status === "settled" && (
-        <span className="size-1.5 rounded-full bg-emerald-400" />
-      )}
-    </motion.button>
+      {options.map(({ id, label, isSettled }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={selected === id}
+          onClick={() => onSelect(id)}
+          className={cn(
+            "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap border transition-colors",
+            selected === id
+              ? "bg-primary/10 border-primary/30 text-primary"
+              : "bg-card border-border/50 text-muted-foreground hover:bg-accent",
+          )}
+        >
+          {label}
+          {isSettled && (
+            <CheckIcon
+              className="size-3.5 text-emerald-400"
+              aria-label="settled"
+            />
+          )}
+        </button>
+      ))}
+    </div>
   );
 }
