@@ -18,10 +18,10 @@ export function GroupCodeDisplay({ code, className }: GroupCodeDisplayProps) {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
-      toast.success("Code copied!");
+      toast.success("Code copied");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Failed to copy code");
+      toast.error("Couldn't copy the code");
     }
   };
 

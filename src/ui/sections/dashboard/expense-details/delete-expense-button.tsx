@@ -39,7 +39,7 @@ export function DeleteExpenseButton({
       onConfirm={async () => {
         const { error } = await deleteExpense(groupId, expenseId);
         if (error) return error;
-        toast.success("Expense deleted");
+        toast.success("Expense deleted", { description: title });
         router.replace("/activity");
         return null;
       }}

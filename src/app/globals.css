@@ -241,3 +241,10 @@
     transform: translateX(100%);
   }
 }
+
+/* A line with pathLength 1 that draws itself */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

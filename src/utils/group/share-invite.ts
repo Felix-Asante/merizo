@@ -22,7 +22,7 @@ export async function shareInvite(groupName: string, code: string) {
 
   try {
     await navigator.clipboard.writeText(url);
-    toast.success("Invite link copied!");
+    toast.success("Invite link copied");
   } catch {
     toast.error("Couldn't copy the link. Copy the group code instead.");
   }

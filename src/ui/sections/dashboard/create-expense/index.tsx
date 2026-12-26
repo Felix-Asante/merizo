@@ -60,7 +60,7 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
   const isRecurring = !!expense?.isRecurring;
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
-  const { decimals } = useCurrency();
+  const { decimals, format } = useCurrency();
 
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseSchema),
@@ -148,6 +148,7 @@ export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
           : expense
             ? "Expense updated"
             : "Expense added",
+        { description: `${format(values.amount)} for ${values.title}` },
       );
       setTimeout(
         () =>

@@ -136,7 +136,7 @@ export function SettlementHistory({
                             groupId,
                             [record.settlementId],
                           );
-                          if (!error) toast.success("Settlement undone");
+                          if (!error) toast.success("Payment undone");
                           return error;
                         }}
                       />
