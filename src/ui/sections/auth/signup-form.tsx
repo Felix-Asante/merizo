@@ -4,6 +4,7 @@ import { Form } from "@/ui/base/form";
 import FormInput from "@/ui/shared/inputs/form-input";
 import { PasswordInput } from "@/ui/shared/inputs/password-input";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -20,6 +21,7 @@ import { ConfirmEmailNotice } from "./confirm-email-notice";
 import { Logger } from "@/lib/logger";
 
 const logger = new Logger("SignupForm");
+const LINK = "text-foreground underline underline-offset-4";
 
 export function SignupForm({ inviteCode }: { inviteCode: string | null }) {
   const [sentTo, setSentTo] = useState("");
@@ -114,6 +116,17 @@ export function SignupForm({ inviteCode }: { inviteCode: string | null }) {
               {isLoading ? <Loader2 className="size-4 animate-spin" /> : <></>}
               {isLoading ? "Creating account..." : "Sign up"}
             </Button>
+            <p className="mt-4 text-sm text-muted-foreground text-pretty">
+              By signing up you agree to the{" "}
+              <Link href="/terms" target="_blank" className={LINK}>
+                terms
+              </Link>
+              . The{" "}
+              <Link href="/privacy" target="_blank" className={LINK}>
+                privacy policy
+              </Link>{" "}
+              says what Merizo stores.
+            </p>
           </div>
         </form>
       </Form>

@@ -61,7 +61,8 @@ cp .env.example .env
 | `RESEND_API_KEY` | Production only. API key from [Resend](https://resend.com/) |
 | `EMAIL_FROM` | Production only. Sender, e.g. `Merizo <hello@your-domain.com>`. The domain must be verified in Resend |
 
-| `CRON_SECRET` | Production only, optional. Protects the daily job, see [Deployment](#deployment) |
+| `CONTACT_EMAIL` | Shown publicly on the contact page, privacy policy and terms. Read when building |
+| `CRON_SECRET` | Production only. Protects the daily job, see [Deployment](#deployment) |
 
 The server won't start if one of the others is missing.
 
@@ -139,7 +140,8 @@ src/
 - **Database** — Use a managed PostgreSQL instance (e.g. Vercel Postgres, Neon, Supabase, RDS).
 - **App** — Build with `bun run build` and run `bun run start`, or deploy to [Vercel](https://vercel.com/) (recommended for Next.js).
 - **Env** — Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your production URL), `RESEND_API_KEY`, `EMAIL_FROM` and `CRON_SECRET`.
-- **Daily job** — Have your host call `GET /api/cron/daily` once a day with the header `Authorization: Bearer <CRON_SECRET>`. It adds repeating expenses and sends the weekly summary. Without it, no summaries go out.
+- **Daily job** — Have your host call `GET /api/cron/daily` once a day with the header `Authorization: Bearer <CRON_SECRET>`. It erases groups, expenses and payments 30 days after they were deleted, as the privacy policy promises, adds repeating expenses and sends the weekly summary. Without it, nothing is erased and no summaries go out.
+- **Contact email** — Set `CONTACT_EMAIL` before building. The contact page, privacy policy and terms show it.
 
 ---
 

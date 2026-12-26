@@ -7,6 +7,7 @@ import { DeleteAccountButton } from "./delete-account-button";
 import { EmailPreferences } from "./email-preferences";
 import { LogoutButton } from "./logout-button";
 import { ProfileNameForm } from "./profile-name-form";
+import Link from "next/link";
 
 export function ProfilePage({
   name,
@@ -57,6 +58,21 @@ export function ProfilePage({
         </p>
         <DeleteAccountButton />
       </SettingsRow>
+
+      <nav
+        aria-label="The small print"
+        className="flex gap-6 py-6 text-sm text-muted-foreground"
+      >
+        <Link href="/privacy" className="hover:text-foreground">
+          Privacy
+        </Link>
+        <Link href="/terms" className="hover:text-foreground">
+          Terms
+        </Link>
+        <Link href="/contact" className="hover:text-foreground">
+          Contact
+        </Link>
+      </nav>
     </div>
   );
 }

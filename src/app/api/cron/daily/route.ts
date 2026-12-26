@@ -1,4 +1,6 @@
+import { CleanupRepo } from "@/lib/db/pg/drizzle/cleanup-repo";
 import { recurringRepo } from "@/lib/db/pg/drizzle/recurring-repo";
+import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
 import { Logger } from "@/lib/logger";
 import { addDueExpenses } from "@/services/expenses/recurring";
 import { toDateString } from "@/services/expenses/save-expense";
@@ -19,11 +21,17 @@ export async function GET(request: Request) {
   }
 
   try {
-    // First, so the summary counts them
+    const erased = await withTransaction((tx) =>
+      new CleanupRepo(tx).eraseOldData(new Date()),
+    );
+    // Before the summary, so it counts them
     for (const id of await recurringRepo.listDueGroups(toDateString(new Date()))) {
       await addDueExpenses(id);
     }
-    return Response.json({ summariesSent: await sendWeeklySummaries() });
+    return Response.json({
+      erased,
+      summariesSent: await sendWeeklySummaries(),
+    });
   } catch (error) {
     logger.error("Daily job failed", error as Error);
     return new Response("Failed", { status: 500 });
