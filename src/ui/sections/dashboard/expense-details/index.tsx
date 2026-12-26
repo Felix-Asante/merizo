@@ -4,8 +4,10 @@ import { ActivityLogList } from "@/ui/shared/activity-log-list";
 import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { Receipt } from "@/ui/shared/receipt";
 import { cn } from "@/ui/utils";
+import { formatDate } from "@/utils/activity-log";
+import { REPEAT_TEXT } from "@/utils/expense/recurrence";
 import { formatMoney } from "@/utils/money";
-import { LockIcon, PencilIcon } from "lucide-react";
+import { LockIcon, PencilIcon, RepeatIcon } from "lucide-react";
 import Link from "next/link";
 import { DeleteExpenseButton } from "./delete-expense-button";
 
@@ -38,6 +40,7 @@ export function ExpenseDetailsPage({
               groupId={groupId}
               expenseId={expense.id}
               title={expense.title}
+              isRepeating={!!expense.repeats}
             />
           </>
         )}
@@ -78,6 +81,24 @@ export function ExpenseDetailsPage({
                 currency={expense.currency}
               />
             </section>
+          )}
+
+          {expense.repeats && (
+            <p className="flex gap-3 px-6 text-sm text-muted-foreground">
+              <RepeatIcon className="size-4 mt-0.5 shrink-0" />
+              <span>
+                Repeats {REPEAT_TEXT[expense.repeats.frequency]}.{" "}
+                {expense.repeats.isPaused
+                  ? "Paused right now."
+                  : `Next on ${formatDate(expense.repeats.nextDate)}.`}{" "}
+                <Link
+                  href="/recurring"
+                  className="text-foreground underline underline-offset-4"
+                >
+                  See recurring expenses
+                </Link>
+              </span>
+            </p>
           )}
 
           {expense.isClosed ? (

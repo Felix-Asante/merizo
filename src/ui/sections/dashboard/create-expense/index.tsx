@@ -20,6 +20,7 @@ import { createExpense, updateExpense } from "@/services/expenses/expense-action
 import { Logger } from "@/lib/logger";
 import { distributeEvenly } from "@/utils/expense/split-calculator";
 import { getToday } from "@/utils/date";
+import type { RepeatFrequency } from "@/utils/expense/recurrence";
 import { useRouter } from "next/navigation";
 
 const logger = new Logger("ExpenseForm");
@@ -47,7 +48,13 @@ function saveLastChoices(groupId: string, values: LastChoices) {
   }
 }
 
-export function ExpenseForm({ data }: { data: ExpenseFormData }) {
+interface ExpenseFormProps {
+  data: ExpenseFormData;
+  /** Starts with this chosen and the options open. */
+  defaultRepeat?: RepeatFrequency;
+}
+
+export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
   const { groupId, currentMemberId, members, expense } = data;
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
@@ -65,6 +72,7 @@ export function ExpenseForm({ data }: { data: ExpenseFormData }) {
       participantIds: members.map((m) => m.id),
       splitMethod: "equal",
       customSplits: {},
+      repeat: defaultRepeat ?? null,
     },
   });
 
@@ -149,7 +157,8 @@ export function ExpenseForm({ data }: { data: ExpenseFormData }) {
             <ExpenseOptions
               members={members}
               currentMemberId={currentMemberId}
-              defaultOpen={!!expense}
+              defaultOpen={!!expense || !!defaultRepeat}
+              canRepeat={!expense}
             />
             <div className="hidden lg:block">
               <SubmitButton isEditing={!!expense} isSuccess={isSuccess} />

@@ -1,5 +1,6 @@
 import type { SplitMethod, SplitResult } from ".";
 import type { ActivityLogEntry } from "./activity-log";
+import type { RepeatFrequency } from "@/utils/expense/recurrence";
 
 export type Expense = {
   id: string;
@@ -25,6 +26,7 @@ export type ExpenseBody = {
   paidById: string;
   participantIds: string[];
   customSplits: Record<string, number>;
+  repeat?: RepeatFrequency | null;
 };
 
 export type ExpenseMember = { id: string; userId: string; name: string };
@@ -48,6 +50,8 @@ export type ExpenseDetails = {
   canManage: boolean;
   addedById: string;
   currency: string;
+  /** Null when it doesn't repeat, or not anymore. */
+  repeats: { frequency: RepeatFrequency; nextDate: string; isPaused: boolean } | null;
   currentMemberId: string;
   members: { id: string; name: string }[];
   history: ActivityLogEntry[];

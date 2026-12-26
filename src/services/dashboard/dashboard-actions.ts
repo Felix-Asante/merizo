@@ -7,6 +7,7 @@ import { membershipRepo } from "@/lib/db/pg/drizzle/membership-repo";
 import { isGroupAdmin } from "@/utils/group/permissions";
 import { Logger } from "@/lib/logger";
 import { combineSuggestions, computeUserBalance } from "@/lib/settlement-engine";
+import { addDueExpenses } from "@/services/expenses/recurring";
 import type { DashboardData } from "@/types";
 import { unstable_rethrow } from "next/navigation";
 
@@ -21,6 +22,8 @@ export async function getDashboardData(
       if (!activeMember) {
         throw new Error("You are not a member of this group");
       }
+
+      await addDueExpenses(groupId);
 
       const isAdmin = isGroupAdmin(activeMember.role);
       const [balances, periods, members, recent, requests] = await Promise.all([

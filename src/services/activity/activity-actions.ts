@@ -4,6 +4,7 @@ import { withAuthenticatedUser } from "@/lib/auth/server";
 import { groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { formatPeriodLabel } from "@/lib/settlement-engine";
 import { assertGroupMembers } from "@/services/expenses/guards";
+import { addDueExpenses } from "@/services/expenses/recurring";
 
 const PAGE_SIZE = 20;
 
@@ -22,6 +23,7 @@ export async function getActivityPageData(
 ) {
   return withAuthenticatedUser(async (user) => {
     const me = await assertGroupMembers(groupRepo, groupId, user.id);
+    await addDueExpenses(groupId);
     const [{ items, total }, members, periods] = await Promise.all([
       groupRepo.getActivityFeed(groupId, me.id, {
         ...filters,

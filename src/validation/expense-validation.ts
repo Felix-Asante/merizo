@@ -1,3 +1,4 @@
+import { REPEAT_FREQUENCIES } from "@/utils/expense/recurrence";
 import { z } from "zod";
 import { INPUT_REQUIRED_INVALID_ERROR_MESSAGE } from "./validation-helpers";
 
@@ -22,6 +23,7 @@ export const expenseSchema = z
       .refine((ids) => new Set(ids).size === ids.length, "Duplicate participant"),
     splitMethod: z.enum(["equal", "exact", "percentage"]),
     customSplits: z.record(z.string(), z.number().min(0)),
+    repeat: z.enum(REPEAT_FREQUENCIES).nullish(),
   })
   .superRefine((data, ctx) => {
     if (data.splitMethod === "exact") {

@@ -1,5 +1,6 @@
 import { formatPeriodLabel } from "@/lib/settlement-engine";
 import type { ActivityLogEntry, ExpenseChange } from "@/types/activity-log";
+import { REPEAT_TEXT } from "./expense/recurrence";
 import { formatMoney } from "./money";
 
 export function formatDate(date: Date | string) {
@@ -58,7 +59,10 @@ export function describeLogEntry(
   };
 
   const text = {
-    expense_added: `${actor} added "${data.title}" for ${money}`,
+    expense_added: data.isAutomatic
+      ? `"${data.title}" was added automatically for ${money}`
+      : `${actor} added "${data.title}" for ${money}${data.repeat ? `, repeating ${REPEAT_TEXT[data.repeat]}` : ""}`,
+    recurring_stopped: `${actor} stopped "${data.title}" from repeating`,
     expense_edited: `${actor} edited "${data.title}"`,
     expense_deleted: `${actor} deleted "${data.title}" for ${money}`,
     settlement_recorded: `${actor} recorded ${payment}`,

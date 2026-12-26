@@ -5,11 +5,13 @@ import type { ExpenseMember } from "@/types/expenses";
 import FormInput from "@/ui/shared/inputs/form-input";
 import { cn } from "@/ui/utils";
 import { formatDate } from "@/utils/activity-log";
+import { REPEAT_TEXT } from "@/utils/expense/recurrence";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { PaidBySection } from "./paid-by-section";
+import { RepeatSection } from "./repeat-section";
 import { SplitBetweenSection } from "./split-between-section";
 import { SplitMethodSection } from "./split-method-section";
 
@@ -23,6 +25,8 @@ interface ExpenseOptionsProps {
   members: ExpenseMember[];
   currentMemberId: string;
   defaultOpen: boolean;
+  /** Only a new expense can start repeating. */
+  canRepeat: boolean;
 }
 
 /** Sums up who paid and how it's split in a line that opens the full options. */
@@ -30,17 +34,19 @@ export function ExpenseOptions({
   members,
   currentMemberId,
   defaultOpen,
+  canRepeat,
 }: ExpenseOptionsProps) {
   const { watch, formState } = useFormContext<ExpenseFormValues>();
   const { format, decimals } = useCurrency();
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
-  const [paidById, participantIds, method, amount, date] = watch([
+  const [paidById, participantIds, method, amount, date, repeat] = watch([
     "paidById",
     "participantIds",
     "splitMethod",
     "amount",
     "date",
+    "repeat",
   ]);
   const { errors } = formState;
   const hasError = !!(
@@ -78,6 +84,7 @@ export function ExpenseOptions({
           </span>
           <span className="block text-sm text-muted-foreground mt-1">
             {date && formatDate(date)}
+            {repeat && `, repeats ${REPEAT_TEXT[repeat]}`}
             {method === "equal" && amount > 0 && count > 1 && (
               <>
                 {" "}
@@ -108,6 +115,7 @@ export function ExpenseOptions({
             <FormInput name="date" label="Date" type="date" />
             <FormInput name="note" label="Note" placeholder="Optional" />
           </div>
+          {canRepeat && <RepeatSection />}
         </div>
       )}
     </section>

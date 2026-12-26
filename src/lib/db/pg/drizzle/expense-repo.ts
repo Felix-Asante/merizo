@@ -5,6 +5,7 @@ import {
   expense,
   expenseSplit,
   monthlyPeriods,
+  recurringExpense,
   settlements,
   settlementItems,
 } from "./schemas/expense-schema";
@@ -42,7 +43,8 @@ export class ExpenseRepo {
           SELECT 1 FROM ${settlements} s
           JOIN ${monthlyPeriods} p ON p.id = s.period_id
           WHERE p.organization_id = ${groupId} AND s.deleted_at IS NULL
-        ) AS found
+        )
+        OR EXISTS (SELECT 1 FROM ${recurringExpense} WHERE organization_id = ${groupId} AND stopped_at IS NULL) AS found
     `);
     return rows[0].found;
   }

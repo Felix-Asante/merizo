@@ -11,12 +11,14 @@ interface DeleteExpenseButtonProps {
   groupId: string;
   expenseId: string;
   title: string;
+  isRepeating: boolean;
 }
 
 export function DeleteExpenseButton({
   groupId,
   expenseId,
   title,
+  isRepeating,
 }: DeleteExpenseButtonProps) {
   const router = useRouter();
 
@@ -29,7 +31,9 @@ export function DeleteExpenseButton({
         </Button>
       }
       title={`Delete "${title}"?`}
-      description="Everyone's balances will change. You can't bring it back from the app."
+      description={`Everyone's balances will change. You can't bring it back from the app.${
+        isRepeating ? " It will still be added again next time." : ""
+      }`}
       confirmLabel="Delete"
       destructive
       onConfirm={async () => {

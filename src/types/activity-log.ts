@@ -1,3 +1,5 @@
+import type { RepeatFrequency } from "@/utils/expense/recurrence";
+
 export type ExpenseChange = {
   field:
     | "title"
@@ -18,6 +20,7 @@ export type ActivityLogAction =
   | "expense_added"
   | "expense_edited"
   | "expense_deleted"
+  | "recurring_stopped"
   | "settlement_recorded"
   | "settlement_undone"
   | "month_closed"
@@ -36,6 +39,10 @@ export type ActivityLogData = {
   title?: string;
   amount?: number;
   changes?: ExpenseChange[];
+  /** Set when the added expense repeats. */
+  repeat?: RepeatFrequency;
+  /** Added by a repeating expense, not by hand. */
+  isAutomatic?: boolean;
   fromMemberId?: string;
   toMemberId?: string;
   /** Who a membership change is about. */

@@ -1,3 +1,5 @@
+import type { ExpenseBody } from "@/types/expenses";
+import type { RepeatFrequency } from "@/utils/expense/recurrence";
 import {
   pgTable,
   text,
@@ -7,6 +9,8 @@ import {
   pgEnum,
   date,
   uniqueIndex,
+  index,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { group, member } from "./group-schema";
 import { relations } from "drizzle-orm";
@@ -22,6 +26,37 @@ export const splitType = pgEnum("split_type", [
   "exact",
   "custom",
 ]);
+
+/** An expense that adds itself again every week, month or year. */
+export const recurringExpense = pgTable(
+  "recurring_expense",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => group.id, { onDelete: "cascade" }),
+    createdById: text("created_by_id")
+      .notNull()
+      .references(() => member.id),
+    // The form values, checked again every time an expense is added
+    values: jsonb("values")
+      .$type<Omit<ExpenseBody, "date" | "repeat">>()
+      .notNull(),
+    frequency: text("frequency").$type<RepeatFrequency>().notNull(),
+    startDate: date("start_date").notNull(),
+    nextDate: date("next_date").notNull(),
+    // Set when it can't be added anymore, like when someone in it has left
+    pausedAt: timestamp("paused_at"),
+    stoppedAt: timestamp("stopped_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("recurring_expense_org_next_idx").on(
+      table.organizationId,
+      table.nextDate,
+    ),
+  ],
+);
 
 export const expense = pgTable("expense", {
   id: text("id").primaryKey(),
@@ -40,6 +75,9 @@ export const expense = pgTable("expense", {
   expenseDate: timestamp("expense_date").notNull(),
   // Deleted expenses stay in the database. Every query has to skip them
   deletedAt: timestamp("deleted_at"),
+  recurringExpenseId: text("recurring_expense_id").references(
+    () => recurringExpense.id,
+  ),
   periodId: text("period_id")
     .notNull()
     .references(() => monthlyPeriods.id, { onDelete: "cascade" }),

@@ -8,6 +8,7 @@ import {
 } from "@/lib/db/pg/drizzle/activity-log-repo";
 import { ExpenseRepo, expenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
 import { GroupRepo, groupRepo } from "@/lib/db/pg/drizzle/group-repo";
+import { recurringRepo } from "@/lib/db/pg/drizzle/recurring-repo";
 import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
 import { Logger } from "@/lib/logger";
 import type {
@@ -18,11 +19,6 @@ import type {
 import type { SettlementPageData } from "@/types/settlement";
 import { getUserErrorMessage, UserError } from "@/utils/errors/user-error";
 import { diffExpense } from "@/utils/expense/diff-expense";
-import {
-  calculateSplits,
-  normalizeSplitsToTotal,
-} from "@/utils/expense/split-calculator";
-import { getCurrencyDecimals } from "@/utils/money";
 import { expenseSchema } from "@/validation/expense-validation";
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
@@ -31,80 +27,11 @@ import {
   assertOpenPeriod,
   canManageExpense,
 } from "./guards";
+import { addDueExpenses, startRepeating } from "./recurring";
+import { prepareExpense, saveNewExpense, toDateString } from "./save-expense";
 import { isGroupAdmin } from "@/utils/group/permissions";
 
 const logger = new Logger("ExpenseActions");
-
-const toDateString = (date: Date) => date.toISOString().slice(0, 10);
-
-/** Validates the form values and works out the rows to save. */
-async function prepareExpense(
-  groupRepo: GroupRepo,
-  groupId: string,
-  userId: string,
-  values: ExpenseBody,
-  existingMemberIds: string[] = [],
-) {
-  const body = expenseSchema.parse(values);
-  const me = await assertGroupMembers(
-    groupRepo,
-    groupId,
-    userId,
-    [body.paidById, ...body.participantIds],
-    (id) => existingMemberIds.includes(id),
-  );
-
-  const group = await groupRepo.getById(groupId);
-  const decimals = getCurrencyDecimals(group.currency);
-  if (decimals === 0 && !Number.isInteger(body.amount)) {
-    throw new UserError("Use a whole number for this currency.");
-  }
-
-  const expenseDate = new Date(body.date);
-  const period = await groupRepo.getOrCreateMonthlyPeriod(
-    groupId,
-    expenseDate.getUTCFullYear(),
-    expenseDate.getUTCMonth(),
-  );
-  await assertOpenPeriod(groupRepo, groupId, period.id);
-
-  const splits = normalizeSplitsToTotal(
-    calculateSplits(
-      body.amount,
-      body.participantIds,
-      body.splitMethod,
-      body.customSplits,
-    ),
-    body.amount,
-    decimals,
-  );
-
-  return {
-    me,
-    body,
-    splits,
-    row: {
-      title: body.title,
-      paidByUserId: body.paidById,
-      amount: body.amount.toString(),
-      expenseDate,
-      periodId: period.id,
-      note: body.note || null,
-      splitType: body.splitMethod,
-    },
-    splitRows: (expenseId: string) =>
-      splits.map((split) => ({
-        id: crypto.randomUUID(),
-        expenseId,
-        memberId: split.memberId,
-        amount: split.amount.toString(),
-        percentage:
-          body.splitMethod === "percentage"
-            ? String(body.customSplits[split.memberId] ?? 0)
-            : null,
-      })),
-  };
-}
 
 async function lockOwnExpense(
   tx: DbClientOrTransaction,
@@ -135,25 +62,12 @@ export async function createExpense(
   try {
     await withAuthenticatedUser((user) =>
       withTransaction(async (tx) => {
-        const expenseRepo = new ExpenseRepo(tx);
-        const { me, body, row, splitRows } = await prepareExpense(
-          new GroupRepo(tx),
-          groupId,
-          user.id,
-          values,
-        );
-
-        const expense = await expenseRepo.create({
-          ...row,
-          id: crypto.randomUUID(),
-          organizationId: groupId,
-          createdAt: new Date(),
-        });
-        await expenseRepo.createExpenseSplits(splitRows(expense.id));
-        await new ActivityLogRepo(tx).add(groupId, me.id, {
-          action: "expense_added",
-          expenseId: expense.id,
-          data: { title: body.title, amount: body.amount },
+        const { repeat, ...body } = expenseSchema.parse(values);
+        const recurringId = repeat
+          ? await startRepeating(tx, groupId, user.id, body, repeat)
+          : null;
+        await saveNewExpense(tx, groupId, user.id, body, recurringId, {
+          repeat: repeat ?? undefined,
         });
       }),
     );
@@ -270,12 +184,14 @@ export async function getExpenseDetails(
     const expense = await expenseRepo.getExpense(groupId, expenseId);
     if (!expense) return null;
 
-    const [splits, members, group, history] = await Promise.all([
+    const [splits, members, group, history, recurring] = await Promise.all([
       expenseRepo.getSplits(expenseId),
       groupRepo.getGroupMembers(groupId),
       groupRepo.getById(groupId),
       activityLogRepo.listForExpense(groupId, expenseId),
+      expense.recurringExpenseId ? recurringRepo.list(groupId) : [],
     ]);
+    const repeats = recurring.find((r) => r.id === expense.recurringExpenseId);
     const { creatorId, allowed } = await canManageExpense(
       activityLogRepo,
       members,
@@ -298,6 +214,13 @@ export async function getExpenseDetails(
       canManage: allowed,
       addedById: creatorId,
       currency: group.currency,
+      repeats: repeats
+        ? {
+            frequency: repeats.frequency,
+            nextDate: repeats.nextDate,
+            isPaused: !!repeats.pausedAt,
+          }
+        : null,
       currentMemberId: me.id,
       members: members.map((m) => ({ id: m.id, name: m.name })),
       history,
@@ -390,6 +313,7 @@ export async function getSettlementSuggestions(
       if (!activeMember) {
         throw new UserError("You are not a member of this group.");
       }
+      await addDueExpenses(groupId);
 
       const [groupMembers, periods, balances, history] = await Promise.all([
         groupRepo.getGroupMembers(groupId),
