@@ -101,6 +101,8 @@ Open [http://localhost:3000](http://localhost:3000). Sign up, create a group, an
 | `bun run db:migrate` | Run migrations |
 | `bun run db:studio`  | Open Drizzle Studio |
 
+GitHub runs the lint, tests, migrations and build on every pull request and every push to `dev` (`.github/workflows/checks.yml`).
+
 ---
 
 ## Project Structure
