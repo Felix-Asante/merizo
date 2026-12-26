@@ -32,7 +32,7 @@ export function DeleteExpenseButton({
         </Button>
       }
       title={`Delete "${title}"?`}
-      description="Everyone's balances will change. This can't be undone."
+      description="Everyone's balances will change. You can't bring it back from the app."
       confirmLabel="Delete"
       destructive
       onConfirm={async () => {

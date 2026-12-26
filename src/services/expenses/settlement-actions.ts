@@ -19,7 +19,8 @@ import {
   type ManualSettlementFormValues,
 } from "@/validation/settlement-validation";
 import { revalidatePath } from "next/cache";
-import { assertGroupMembers, assertOpenPeriod, isGroupAdmin } from "./guards";
+import { isGroupAdmin } from "@/utils/group/permissions";
+import { assertGroupMembers, assertOpenPeriod } from "./guards";
 
 const logger = new Logger("SettlementActions");
 
@@ -149,7 +150,7 @@ export async function undoSettlement(
         groupId,
         items[0].periodId,
       );
-      if (!(await repos.expenses.deleteSettlement(settlementId))) {
+      if (!(await repos.expenses.softDeleteSettlement(settlementId))) {
         throw new UserError("This settlement was already undone.");
       }
 

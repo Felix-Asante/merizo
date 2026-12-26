@@ -32,6 +32,9 @@ const LABELS: Record<ExpenseChange["field"], string> = {
   note: "Note",
   paidBy: "Paid by",
   split: "Split",
+  name: "Name",
+  type: "Type",
+  currency: "Currency",
 };
 
 export function describeLogEntry(
@@ -41,6 +44,7 @@ export function describeLogEntry(
 ): { text: string; changes: string[] } {
   const name = (id?: string) => names.get(id ?? "") ?? "Someone";
   const actor = name(actorId);
+  const person = name(data.memberId);
   const money = formatMoney(data.amount ?? 0, currency);
   const month = formatPeriodLabel(data.year ?? 0, data.month ?? 0);
   const payment = `a ${money} payment from ${name(data.fromMemberId)} to ${name(data.toMemberId)} for ${month}`;
@@ -61,6 +65,18 @@ export function describeLogEntry(
     settlement_undone: `${actor} undid ${payment}`,
     month_closed: `${actor} closed ${month}`,
     month_reopened: `${actor} reopened ${month}`,
+    member_joined:
+      data.memberId === actorId
+        ? `${actor} joined`
+        : `${actor} let ${person} in`,
+    member_left: `${actor} left`,
+    member_removed: `${actor} removed ${person}`,
+    admin_added: `${actor} made ${person} an admin`,
+    admin_removed: `${actor} removed ${person} as admin`,
+    ownership_transferred: `${actor} made ${person} the owner`,
+    group_edited: `${actor} changed the group's details`,
+    group_deleted: `${actor} deleted the group`,
+    invite_link_reset: `${actor} reset the invite link`,
   }[action];
 
   const changes = (data.changes ?? []).map((c) =>

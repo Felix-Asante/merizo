@@ -6,6 +6,7 @@ import {
   CheckIcon,
   PlusIcon,
   KeyRoundIcon,
+  SettingsIcon,
   UsersIcon,
 } from "lucide-react";
 import { Popover } from "radix-ui";
@@ -24,6 +25,7 @@ interface GroupSwitcherProps {
   groups: UserGroup[];
   activeGroupId: string | null;
   onGroupChange: (groupId: string) => void;
+  onManageGroup: () => void;
   onCreateGroup: () => void;
   onJoinGroup: () => void;
 }
@@ -32,6 +34,7 @@ export function GroupSwitcher({
   groups,
   activeGroupId,
   onGroupChange,
+  onManageGroup,
   onCreateGroup,
   onJoinGroup,
 }: GroupSwitcherProps) {
@@ -66,6 +69,7 @@ export function GroupSwitcher({
               groups={groups}
               activeGroupId={activeGroupId}
               onGroupChange={handleSelect}
+              onManageGroup={onManageGroup}
               onCreateGroup={onCreateGroup}
               onJoinGroup={onJoinGroup}
             />
@@ -93,6 +97,7 @@ export function GroupSwitcher({
           groups={groups}
           activeGroupId={activeGroupId}
           onGroupChange={handleSelect}
+          onManageGroup={onManageGroup}
           onCreateGroup={onCreateGroup}
           onJoinGroup={onJoinGroup}
         />
@@ -141,13 +146,20 @@ interface GroupListProps {
   groups: UserGroup[];
   activeGroupId: string | null;
   onGroupChange: (groupId: string) => void;
+  onManageGroup: () => void;
   onCreateGroup: () => void;
   onJoinGroup: () => void;
 }
 
 function GroupList(props: GroupListProps) {
-  const { groups, activeGroupId, onGroupChange, onCreateGroup, onJoinGroup } =
-    props;
+  const {
+    groups,
+    activeGroupId,
+    onGroupChange,
+    onManageGroup,
+    onCreateGroup,
+    onJoinGroup,
+  } = props;
   return (
     <div className="py-1">
       {groups.map((group) => (
@@ -178,6 +190,16 @@ function GroupList(props: GroupListProps) {
       ))}
 
       <div className="border-t border-border mt-1 pt-1 px-2 space-y-1">
+        <button
+          type="button"
+          onClick={onManageGroup}
+          className="w-full flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-accent transition-colors text-left"
+        >
+          <div className="flex items-center justify-center size-8 rounded-lg bg-primary/10">
+            <SettingsIcon className="size-4 text-primary" />
+          </div>
+          <span className="text-sm font-medium">Manage This Group</span>
+        </button>
         <button
           onClick={() => {
             onCreateGroup();

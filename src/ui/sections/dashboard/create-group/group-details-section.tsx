@@ -10,25 +10,31 @@ import { FormField, FormItem, FormLabel, FormMessage } from "@/ui/base/form";
 import FormInput from "@/ui/shared/inputs/form-input";
 import { BottomSheet } from "@/ui/shared/bottom-sheet";
 import { useMediaQuery } from "@/ui/hooks/use-media-query";
-import type { CreateGroupFormValues } from "@/validation/group-validation";
+import type { GroupDetailsValues } from "@/validation/group-validation";
 import { GROUP_TYPES, CURRENCIES } from "@/config/constants";
 
 export function GroupDetailsSection() {
   return (
     <section className="rounded-2xl bg-card border border-border/50 p-4 space-y-4">
-      <FormInput
-        name="name"
-        label="Group Name"
-        placeholder="e.g. Apartment 4B, Trip to Barcelona"
-      />
+      <GroupNameInput />
       <GroupTypeSelector />
       <CurrencySelector />
     </section>
   );
 }
 
-function GroupTypeSelector() {
-  const { watch, setValue } = useFormContext<CreateGroupFormValues>();
+export function GroupNameInput() {
+  return (
+    <FormInput
+      name="name"
+      label="Group Name"
+      placeholder="e.g. Apartment 4B, Trip to Barcelona"
+    />
+  );
+}
+
+export function GroupTypeSelector() {
+  const { watch, setValue } = useFormContext<GroupDetailsValues>();
   const selectedType = watch("type");
 
   return (
@@ -47,6 +53,7 @@ function GroupTypeSelector() {
               setValue(
                 "type",
                 selectedType === type.value ? undefined : type.value,
+                { shouldDirty: true },
               )
             }
             className={cn(
@@ -65,8 +72,8 @@ function GroupTypeSelector() {
   );
 }
 
-function CurrencySelector() {
-  const { control } = useFormContext<CreateGroupFormValues>();
+export function CurrencySelector() {
+  const { control } = useFormContext<GroupDetailsValues>();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const isDesktop = useMediaQuery("(min-width: 1024px)");
@@ -95,7 +102,7 @@ function CurrencySelector() {
           >
             <span className="text-sm font-medium">
               {selected
-                ? `${selected.symbol} ${selected.code} — ${selected.name}`
+                ? `${selected.name} (${selected.code})`
                 : "Select currency"}
             </span>
             <ChevronDownIcon

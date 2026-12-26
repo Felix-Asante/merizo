@@ -9,7 +9,7 @@ import {
   settlementItems,
 } from "./schemas/expense-schema";
 import type { InferInsertModel } from "drizzle-orm";
-import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 
 type ExpenseInsertSchema = InferInsertModel<typeof expense>;
 type ExpenseSplitInsertSchema = InferInsertModel<typeof expenseSplit>;
@@ -35,6 +35,18 @@ export class ExpenseRepo {
     return newExpenseSplits;
   }
 
+  async hasRecords(groupId: string) {
+    const { rows } = await this.db.execute<{ found: boolean }>(sql`
+      SELECT EXISTS (SELECT 1 FROM ${expense} WHERE organization_id = ${groupId} AND deleted_at IS NULL)
+        OR EXISTS (
+          SELECT 1 FROM ${settlements} s
+          JOIN ${monthlyPeriods} p ON p.id = s.period_id
+          WHERE p.organization_id = ${groupId} AND s.deleted_at IS NULL
+        ) AS found
+    `);
+    return rows[0].found;
+  }
+
   async getExpense(groupId: string, expenseId: string) {
     const [row] = await this.db
       .select({
@@ -44,7 +56,11 @@ export class ExpenseRepo {
       .from(expense)
       .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, expense.periodId))
       .where(
-        and(eq(expense.id, expenseId), eq(expense.organizationId, groupId)),
+        and(
+          eq(expense.id, expenseId),
+          eq(expense.organizationId, groupId),
+          isNull(expense.deletedAt),
+        ),
       );
     return row;
   }
@@ -54,7 +70,11 @@ export class ExpenseRepo {
       .select()
       .from(expense)
       .where(
-        and(eq(expense.id, expenseId), eq(expense.organizationId, groupId)),
+        and(
+          eq(expense.id, expenseId),
+          eq(expense.organizationId, groupId),
+          isNull(expense.deletedAt),
+        ),
       )
       .for("update");
     return row;
@@ -71,8 +91,11 @@ export class ExpenseRepo {
     await this.db.update(expense).set(values).where(eq(expense.id, expenseId));
   }
 
-  async delete(expenseId: string) {
-    await this.db.delete(expense).where(eq(expense.id, expenseId));
+  async softDelete(expenseId: string) {
+    await this.db
+      .update(expense)
+      .set({ deletedAt: new Date() })
+      .where(eq(expense.id, expenseId));
   }
 
   async deleteSplits(expenseId: string) {
@@ -97,21 +120,25 @@ export class ExpenseRepo {
       FROM (
         SELECT e.period_id, e.paid_by_user_id AS member_id, e.amount AS expenses, 0 AS settled
         FROM ${expense} e JOIN p ON p.id = e.period_id
+        WHERE e.deleted_at IS NULL
         UNION ALL
         SELECT e.period_id, s.member_id, -s.amount, 0
         FROM ${expenseSplit} s
         JOIN ${expense} e ON e.id = s.expense_id
         JOIN p ON p.id = e.period_id
+        WHERE e.deleted_at IS NULL
         UNION ALL
         SELECT st.period_id, i.from_member_id, 0, i.amount
         FROM ${settlementItems} i
         JOIN ${settlements} st ON st.id = i.settlement_id
         JOIN p ON p.id = st.period_id
+        WHERE st.deleted_at IS NULL
         UNION ALL
         SELECT st.period_id, i.to_member_id, 0, -i.amount
         FROM ${settlementItems} i
         JOIN ${settlements} st ON st.id = i.settlement_id
         JOIN p ON p.id = st.period_id
+        WHERE st.deleted_at IS NULL
       ) entries
       GROUP BY period_id, member_id
     `);
@@ -143,7 +170,12 @@ export class ExpenseRepo {
       .from(settlementItems)
       .innerJoin(settlements, eq(settlements.id, settlementItems.settlementId))
       .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, settlements.periodId))
-      .where(eq(monthlyPeriods.organizationId, groupId))
+      .where(
+        and(
+          eq(monthlyPeriods.organizationId, groupId),
+          isNull(settlements.deletedAt),
+        ),
+      )
       .orderBy(desc(settlements.createdAt));
   }
 
@@ -159,16 +191,20 @@ export class ExpenseRepo {
       .where(
         and(
           eq(settlements.id, settlementId),
+          isNull(settlements.deletedAt),
           eq(monthlyPeriods.organizationId, groupId),
         ),
       );
   }
 
   /** Returns false if it was already gone. */
-  async deleteSettlement(settlementId: string) {
+  async softDeleteSettlement(settlementId: string) {
     const deleted = await this.db
-      .delete(settlements)
-      .where(eq(settlements.id, settlementId))
+      .update(settlements)
+      .set({ deletedAt: new Date() })
+      .where(
+        and(eq(settlements.id, settlementId), isNull(settlements.deletedAt)),
+      )
       .returning({ id: settlements.id });
     return deleted.length > 0;
   }

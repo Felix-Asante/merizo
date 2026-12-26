@@ -28,6 +28,8 @@ export const group = pgTable(
     inviteCode: text("invite_code").notNull().unique(),
     currency: text("currency").notNull(),
     type: text("type"),
+    // Deleted groups stay in the database, hidden from the app
+    deletedAt: timestamp("deleted_at"),
   },
   (table) => [uniqueIndex("organization_slug_uidx").on(table.slug)],
 );
@@ -66,6 +68,8 @@ export const invitation = pgTable(
     status: text("status").default("pending").notNull(),
     expiresAt: timestamp("expires_at").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    // Set for an admin's personal invite, which works once without approval
+    tokenHash: text("token_hash").unique(),
     inviterId: text("inviter_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -73,6 +77,32 @@ export const invitation = pgTable(
   (table) => [
     index("invitation_organizationId_idx").on(table.organizationId),
     index("invitation_email_idx").on(table.email),
+  ],
+);
+
+export const joinRequest = pgTable(
+  "join_request",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => group.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status")
+      .$type<"pending" | "cancelled" | "declined">()
+      .notNull(),
+    // When the admins were last emailed about it
+    notifiedAt: timestamp("notified_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("join_request_org_user_uidx").on(
+      table.organizationId,
+      table.userId,
+    ),
+    index("join_request_userId_idx").on(table.userId),
   ],
 );
 

@@ -8,6 +8,7 @@ import {
   sql,
   desc,
   inArray,
+  isNotNull,
   isNull,
   type InferInsertModel,
 } from "drizzle-orm";
@@ -52,7 +53,7 @@ export class GroupRepo {
     const groupData = await this.db
       .select()
       .from(group)
-      .where(eq(group.inviteCode, inviteCode));
+      .where(and(eq(group.inviteCode, inviteCode), isNull(group.deletedAt)));
     return groupData[0];
   }
 
@@ -104,6 +105,8 @@ export class GroupRepo {
         email: invitation.email,
         organizationId: invitation.organizationId,
         inviterId: invitation.inviterId,
+        status: invitation.status,
+        isPersonal: isNotNull(invitation.tokenHash).mapWith(Boolean),
       })
       .from(invitation)
       .where(
@@ -200,7 +203,7 @@ export class GroupRepo {
     const groupData = await this.db
       .select()
       .from(group)
-      .where(eq(group.id, groupId));
+      .where(and(eq(group.id, groupId), isNull(group.deletedAt)));
     return groupData[0];
   }
 
@@ -225,8 +228,14 @@ export class GroupRepo {
       orderBy?: "date" | "created";
     },
   ) {
-    const expenseFilters = [sql`e.organization_id = ${groupId}`];
-    const settlementFilters = [sql`p.organization_id = ${groupId}`];
+    const expenseFilters = [
+      sql`e.organization_id = ${groupId}`,
+      sql`e.deleted_at IS NULL`,
+    ];
+    const settlementFilters = [
+      sql`p.organization_id = ${groupId}`,
+      sql`st.deleted_at IS NULL`,
+    ];
     if (memberId) {
       expenseFilters.push(sql`e.paid_by_user_id = ${memberId}`);
       settlementFilters.push(

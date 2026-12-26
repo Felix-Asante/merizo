@@ -3,6 +3,8 @@
 import { withAuthenticatedUser } from "@/lib/auth/server";
 import { expenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
 import { groupRepo } from "@/lib/db/pg/drizzle/group-repo";
+import { membershipRepo } from "@/lib/db/pg/drizzle/membership-repo";
+import { isGroupAdmin } from "@/utils/group/permissions";
 import { Logger } from "@/lib/logger";
 import { combineSuggestions, computeUserBalance } from "@/lib/settlement-engine";
 import type { DashboardData } from "@/types";
@@ -20,7 +22,8 @@ export async function getDashboardData(
         throw new Error("You are not a member of this group");
       }
 
-      const [balances, periods, members, recent] = await Promise.all([
+      const isAdmin = isGroupAdmin(activeMember.role);
+      const [balances, periods, members, recent, requests] = await Promise.all([
         expenseRepo.getMemberBalances(groupId),
         groupRepo.getGroupPeriods(groupId),
         groupRepo.getGroupMembers(groupId),
@@ -28,6 +31,7 @@ export async function getDashboardData(
           limit: 5,
           orderBy: "created",
         }),
+        isAdmin ? membershipRepo.listJoinRequests(groupId) : [],
       ]);
 
       return {
@@ -49,6 +53,7 @@ export async function getDashboardData(
             .map((m) => m.name),
         ],
         activities: recent.items,
+        requestCount: requests.length,
         currentMemberId: activeMember.id,
         userName: user.name,
       };

@@ -33,6 +33,8 @@ export type DashboardData = {
   /** Names of everyone still in the group, starting with the current member. */
   people: string[];
   activities: ActivityItem[];
+  /** People waiting to join. Always 0 for members who aren't admins. */
+  requestCount: number;
   currentMemberId: string;
   userName: string;
 };

@@ -1,5 +1,6 @@
 import type { ActivityLogRepo } from "@/lib/db/pg/drizzle/activity-log-repo";
 import type { GroupRepo } from "@/lib/db/pg/drizzle/group-repo";
+import { isGroupAdmin } from "@/utils/group/permissions";
 import { UserError } from "@/utils/errors/user-error";
 
 /**
@@ -26,9 +27,6 @@ export async function assertGroupMembers(
   }
   return me;
 }
-
-export const isGroupAdmin = (role: string) =>
-  role.split(",").some((r) => r === "owner" || r === "admin");
 
 /**
  * People manage the expenses they added. Admins only step in when that person

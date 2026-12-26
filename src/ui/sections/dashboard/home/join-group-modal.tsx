@@ -9,22 +9,17 @@ import { JoinGroupForm } from "../join-group-form";
 interface JoinGroupModalProps {
   open: boolean;
   onClose: () => void;
-  onJoin: (code: string) => Promise<void>;
 }
 
-export function JoinGroupModal({ open, onClose, onJoin }: JoinGroupModalProps) {
+export function JoinGroupModal({ open, onClose }: JoinGroupModalProps) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
-
-  const handleClose = () => {
-    onClose();
-  };
 
   if (isDesktop) {
     return (
       <Dialog.Root
         open={open}
         onOpenChange={(v) => {
-          if (!v) handleClose();
+          if (!v) onClose();
         }}
       >
         <Dialog.Portal>
@@ -38,7 +33,7 @@ export function JoinGroupModal({ open, onClose, onJoin }: JoinGroupModalProps) {
                 <XIcon className="size-4 text-muted-foreground" />
               </Dialog.Close>
             </div>
-            <JoinGroupForm onJoin={onJoin} onClose={handleClose} />
+            <JoinGroupForm />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -46,8 +41,8 @@ export function JoinGroupModal({ open, onClose, onJoin }: JoinGroupModalProps) {
   }
 
   return (
-    <BottomSheet open={open} onClose={handleClose} title="Join with Code">
-      <JoinGroupForm onJoin={onJoin} onClose={handleClose} />
+    <BottomSheet open={open} onClose={onClose} title="Join with Code">
+      <JoinGroupForm />
     </BottomSheet>
   );
 }

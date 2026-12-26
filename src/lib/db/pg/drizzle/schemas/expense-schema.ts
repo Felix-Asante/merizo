@@ -38,6 +38,8 @@ export const expense = pgTable("expense", {
   splitType: splitType("split_type").default("equal").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   expenseDate: timestamp("expense_date").notNull(),
+  // Deleted expenses stay in the database. Every query has to skip them
+  deletedAt: timestamp("deleted_at"),
   periodId: text("period_id")
     .notNull()
     .references(() => monthlyPeriods.id, { onDelete: "cascade" }),
@@ -85,6 +87,8 @@ export const settlements = pgTable("settlements", {
     .references(() => monthlyPeriods.id, { onDelete: "cascade" }),
   note: text("note"),
   settledOn: date("settled_on"),
+  // Same as for expenses
+  deletedAt: timestamp("deleted_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

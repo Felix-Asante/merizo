@@ -12,7 +12,7 @@ export function InviteMembersSection() {
       <div>
         <h2 className="text-sm font-semibold">Invite by email</h2>
         <p className="text-xs text-muted-foreground mt-1">
-          Optional. You can also share a link once the group is created.
+          Optional. They can join without your approval. You can also share a link once the group is created.
         </p>
       </div>
       <EmailListInput

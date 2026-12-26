@@ -60,7 +60,9 @@ export function InviteMembersModal({
     <div className="px-4 pb-6 space-y-4">
       <p className="text-sm text-muted-foreground">
         Invite people to{" "}
-        <span className="font-medium text-foreground">{groupName}</span>
+        <span className="font-medium text-foreground">{groupName}</span>. Email
+        invites from an admin work straight away. Everyone else needs an
+        admin&apos;s approval.
       </p>
 
       <EmailListInput emails={emails} onChange={setEmails} />

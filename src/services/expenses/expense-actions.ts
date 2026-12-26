@@ -30,8 +30,8 @@ import {
   assertGroupMembers,
   assertOpenPeriod,
   canManageExpense,
-  isGroupAdmin,
 } from "./guards";
+import { isGroupAdmin } from "@/utils/group/permissions";
 
 const logger = new Logger("ExpenseActions");
 
@@ -244,7 +244,7 @@ export async function deleteExpense(
         const expense = await lockOwnExpense(tx, groupId, expenseId, user.id);
         await assertOpenPeriod(groupRepo, groupId, expense.periodId);
 
-        await expenseRepo.delete(expenseId);
+        await expenseRepo.softDelete(expenseId);
         await new ActivityLogRepo(tx).add(groupId, me.id, {
           action: "expense_deleted",
           expenseId,

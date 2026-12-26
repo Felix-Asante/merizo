@@ -20,11 +20,11 @@ const actions = [
     href: "/settle",
   },
   {
-    id: "create-group",
+    id: "manage-group",
     icon: UsersIcon,
-    label: "Create Group",
+    label: "Group",
     color: "bg-blue-500/15 text-blue-400",
-    href: "/groups/create",
+    href: "/group",
   },
   {
     id: "invite",

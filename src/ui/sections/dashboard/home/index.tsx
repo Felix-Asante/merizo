@@ -7,10 +7,7 @@ import {
   getActiveGroup,
   setActiveGroupClient,
 } from "@/services/groups/groups-service-client";
-import {
-  joinGroupWithCode,
-  setActiveGroup,
-} from "@/services/groups/groups-service-server";
+import { setActiveGroup } from "@/services/groups/groups-service-server";
 import type { DashboardData } from "@/types";
 import type { UserGroup } from "@/types/groups";
 import { Button } from "@/ui/base/button";
@@ -19,7 +16,7 @@ import { BalanceHeading } from "@/ui/shared/balance-heading";
 import { SettledCard } from "@/ui/shared/settled-card";
 import { InviteMembersModal } from "@/ui/shared/invite-members-modal";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircleIcon } from "lucide-react";
+import { AlertCircleIcon, UserPlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -30,16 +27,22 @@ import { DashboardShimmer } from "./dashboard-shimmer";
 import { GroupSwitcher } from "./group-switcher";
 import { JoinGroupModal } from "./join-group-modal";
 import { NoGroupView } from "./no-group-view";
+import { PendingRequests, type PendingRequest } from "./pending-requests";
 import { QuickActions } from "./quick-actions";
 
 interface DashboardHomeProps {
   groups: UserGroup[];
   initialData: DashboardData | null;
+  pendingRequests: PendingRequest[];
 }
 
 const logger = new Logger("DashboardHome");
 
-export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
+export function DashboardHome({
+  groups,
+  initialData,
+  pendingRequests,
+}: DashboardHomeProps) {
   const router = useRouter();
 
   const { data: activeGroup } = getActiveGroup();
@@ -93,31 +96,12 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
     }
   };
 
-  const handleJoinGroup = async (code: string) => {
-    const results = await joinGroupWithCode(code);
-    if (results.error || !results.success) {
-      toast.error("Invalid code or you're already in this group.");
-      logger.error(
-        "Failed to join group",
-        (results.error ?? new Error("Unknown")) as Error,
-        { code },
-      );
-      throw new Error(
-        results.error instanceof Error
-          ? results.error.message
-          : "Failed to join",
-      );
-    }
-    if (results.data) {
-      router.refresh();
-      await setActiveGroupClient(results.data.groupId);
-      await fetchDashboardData(results.data.groupId);
-    }
-  };
-
   if (groups.length === 0) {
     return (
       <>
+        <div className="max-w-md mx-auto space-y-3">
+          <PendingRequests requests={pendingRequests} />
+        </div>
         <NoGroupView
           onCreateGroup={() => router.push("/groups/create")}
           onJoinGroup={() => setJoinModalOpen(true)}
@@ -125,7 +109,6 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
         <JoinGroupModal
           open={joinModalOpen}
           onClose={() => setJoinModalOpen(false)}
-          onJoin={handleJoinGroup}
         />
       </>
     );
@@ -148,10 +131,28 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
           groups={groups}
           activeGroupId={activeGroup?.id ?? null}
           onGroupChange={handleGroupChange}
+          onManageGroup={() => router.push("/group")}
           onCreateGroup={() => router.push("/groups/create")}
           onJoinGroup={() => setJoinModalOpen(true)}
         />
       </div>
+
+      <PendingRequests requests={pendingRequests} />
+
+      {!!dashboardData?.requestCount && (
+        <Link
+          href="/group"
+          className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-4 hover:bg-primary/15 transition-colors"
+        >
+          <UserPlusIcon className="size-5 text-primary shrink-0" />
+          <span className="flex-1 text-sm font-medium">
+            {dashboardData.requestCount === 1
+              ? "1 person wants to join"
+              : `${dashboardData.requestCount} people want to join`}
+          </span>
+          <span className="text-sm font-medium text-primary">Review</span>
+        </Link>
+      )}
 
       <AnimatePresence mode="wait">
         {isTransitioning ? (
@@ -253,7 +254,6 @@ export function DashboardHome({ groups, initialData }: DashboardHomeProps) {
       <JoinGroupModal
         open={joinModalOpen}
         onClose={() => setJoinModalOpen(false)}
-        onJoin={handleJoinGroup}
       />
 
       {activeGroup && (

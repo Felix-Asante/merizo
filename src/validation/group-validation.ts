@@ -13,6 +13,8 @@ export const createGroupSchema = z.object({
     .refine((code) => CURRENCIES.some((c) => c.code === code), "Select a currency"),
 });
 
+export type GroupDetailsValues = z.infer<typeof createGroupSchema>;
+
 export const MAX_INVITE_EMAILS = 20;
 
 const inviteEmail = z

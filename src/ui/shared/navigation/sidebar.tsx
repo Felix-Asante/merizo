@@ -11,6 +11,7 @@ import {
   HomeIcon,
   PlusIcon,
   HandCoinsIcon,
+  UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,6 +20,7 @@ const navItems = [
   { href: "/", icon: HomeIcon, label: "Home" },
   { href: "/activity", icon: ActivityIcon, label: "Activity" },
   { href: "/settle", icon: HandCoinsIcon, label: "Settle Up" },
+  { href: "/group", icon: UsersIcon, label: "Group" },
 ];
 
 export function Sidebar() {

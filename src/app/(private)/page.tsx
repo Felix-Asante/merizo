@@ -1,3 +1,4 @@
+import { getMyPendingRequests } from "@/services/groups/join-actions";
 import { getUserGroups } from "@/services/groups/groups-service-server";
 import { getActiveOrganizationId } from "@/lib/auth/server";
 import { getDashboardData } from "@/services/dashboard/dashboard-actions";
@@ -6,9 +7,10 @@ import { DashboardShimmer } from "@/ui/sections/dashboard/home/dashboard-shimmer
 import { Suspense } from "react";
 
 async function DashboardLoader() {
-  const [{ data: groups }, activeGroupId] = await Promise.all([
+  const [{ data: groups }, activeGroupId, pendingRequests] = await Promise.all([
     getUserGroups(),
     getActiveOrganizationId(),
+    getMyPendingRequests(),
   ]);
 
   const groupId = activeGroupId ?? groups[0]?.id;
@@ -19,7 +21,13 @@ async function DashboardLoader() {
     initialData = result.data;
   }
 
-  return <DashboardHome groups={groups} initialData={initialData} />;
+  return (
+    <DashboardHome
+      groups={groups}
+      initialData={initialData}
+      pendingRequests={pendingRequests}
+    />
+  );
 }
 
 export default function Home() {

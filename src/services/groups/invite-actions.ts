@@ -5,9 +5,13 @@ import { withAuthenticatedUser } from "@/lib/auth/server";
 import { GroupRepo, groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
 import { sendEmails } from "@/lib/email";
+import { assertGroupMembers } from "@/services/expenses/guards";
+import { isGroupAdmin } from "@/utils/group/permissions";
+import { createInviteToken } from "./invite-token";
 import { Logger } from "@/lib/logger";
 import { getJoinPath } from "@/utils/group/join-path";
 import { inviteEmailsSchema } from "@/validation/group-validation";
+import { revalidatePath } from "next/cache";
 
 const logger = new Logger("InviteActions");
 
@@ -25,10 +29,10 @@ export async function inviteMembers(
     return await withAuthenticatedUser(async (user) => {
       const plan = await withTransaction(async (tx) => {
         const repo = new GroupRepo(tx);
+        const me = await assertGroupMembers(repo, groupId, user.id);
         const members = await repo.getGroupMembers(groupId);
-        if (!members.some((m) => m.userId === user.id && !m.leftAt)) {
-          throw new Error("Forbidden: You are not a member of this group");
-        }
+        // An admin's invite lets the person in without approval
+        const isAdmin = isGroupAdmin(me.role);
 
         // One request at a time per user, so the daily limit can't be raced
         await repo.lockUser(user.id);
@@ -38,27 +42,40 @@ export async function inviteMembers(
           new Date(Date.now() - DAY_MS),
         );
 
-        for (const m of members) requested.delete(m.email.toLowerCase());
+        for (const m of members) {
+          if (!m.leftAt) requested.delete(m.email.toLowerCase());
+        }
         for (const i of recent) {
-          if (i.organizationId === groupId) requested.delete(i.email);
+          const isRepeat =
+            i.organizationId === groupId &&
+            i.status === "pending" &&
+            // An admin can follow up on a member's invite
+            (i.isPersonal || !isAdmin);
+          if (isRepeat) requested.delete(i.email);
         }
 
         const sentToday = recent.filter((i) => i.inviterId === user.id).length;
         if (sentToday + requested.size > MAX_INVITES_PER_DAY) return null;
 
         const group = await repo.getById(groupId);
-        const invitations = await repo.createInvitations(
-          [...requested].map((email) => ({
-            id: crypto.randomUUID(),
+        const drafts = [...requested].map((email) => ({
+          id: crypto.randomUUID(),
+          email,
+          ...(isAdmin ? createInviteToken() : { token: null, tokenHash: null }),
+        }));
+        await repo.createInvitations(
+          drafts.map(({ id, email, tokenHash }) => ({
+            id,
             organizationId: groupId,
             email,
             role: "member",
+            tokenHash,
             inviterId: user.id,
             createdAt: new Date(),
             expiresAt: new Date(Date.now() + 7 * DAY_MS),
           })),
         );
-        return { group, invitations };
+        return { group, invitations: drafts };
       });
 
       if (!plan) {
@@ -73,16 +90,21 @@ export async function inviteMembers(
 
       try {
         await sendEmails(
-          invitations.map(({ email }) => ({
+          invitations.map(({ email, token }) => ({
             to: email,
             subject: "You're invited to share expenses on Merizo",
             heading: `Join ${group.name}`,
             body: `${user.name} invited you to share expenses in "${group.name}" on Merizo.`,
             action: {
               label: "Join group",
-              url: new URL(getJoinPath(group.inviteCode), getAppUrl()).href,
+              url: new URL(getJoinPath(token ?? group.inviteCode), getAppUrl())
+                .href,
             },
-            footer: "If you don't know this person, you can ignore this email.",
+            footer: `${
+              token
+                ? "This link is only for you. It works once and expires in 7 days."
+                : "A group admin will approve your request to join."
+            } If you don't know this person, you can ignore this email.`,
           })),
         );
       } catch (error) {
@@ -91,6 +113,7 @@ export async function inviteMembers(
         throw error;
       }
 
+      revalidatePath("/group");
       return { error: null, sent: invitations.length };
     });
   } catch (error) {
