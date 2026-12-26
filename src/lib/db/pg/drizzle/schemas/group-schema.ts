@@ -1,4 +1,5 @@
 import {
+  boolean,
   pgTable,
   text,
   timestamp,
@@ -45,6 +46,8 @@ export const member = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").default("member").notNull(),
+    // Added by name. The user is a placeholder until the person joins
+    isGuest: boolean("is_guest").default(false).notNull(),
     // Set instead of deleting the row, because shared expenses point at it
     leftAt: timestamp("left_at"),
     createdAt: timestamp("created_at").notNull(),
@@ -70,6 +73,10 @@ export const invitation = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     // Set for an admin's personal invite, which works once without approval
     tokenHash: text("token_hash").unique(),
+    // The guest whose place the person takes over
+    guestId: text("guest_id").references(() => member.id, {
+      onDelete: "set null",
+    }),
     inviterId: text("inviter_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),

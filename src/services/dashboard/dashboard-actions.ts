@@ -64,6 +64,10 @@ export async function getDashboardData(
         activities: recent.items,
         joinRequests: requests,
         paymentsToConfirm: getPaymentsToConfirm(unconfirmed, activeMember.id),
+        guests: members
+          .filter((m) => m.isGuest && !m.leftAt)
+          .map((m) => ({ id: m.id, name: m.name })),
+        isAdmin,
         currentMemberId: activeMember.id,
         userName: user.name,
       };

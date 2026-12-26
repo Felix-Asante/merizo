@@ -34,11 +34,16 @@ export class AccountRepo {
       .for("update");
 
     const active = await this.db
-      .select({ id: member.id, userId: member.userId, role: member.role })
+      .select({
+        id: member.id,
+        userId: member.userId,
+        role: member.role,
+        isGuest: member.isGuest,
+      })
       .from(member)
       .where(and(eq(member.organizationId, groupId), isNull(member.leftAt)))
       .orderBy(asc(member.createdAt));
-    const others = active.filter((m) => m.userId !== userId);
+    const others = active.filter((m) => m.userId !== userId && !m.isGuest);
 
     if (others.length === 0) {
       await new MembershipRepo(this.db).softDeleteGroup(groupId);

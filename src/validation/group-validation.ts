@@ -15,6 +15,12 @@ export const createGroupSchema = z.object({
 
 export type GroupDetailsValues = z.infer<typeof createGroupSchema>;
 
+export const guestNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter a name")
+  .max(50, "Name is too long");
+
 export const MAX_INVITE_EMAILS = 20;
 
 const inviteEmail = z

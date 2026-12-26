@@ -15,7 +15,9 @@ export async function resolveInvite(
 ) {
   const text = code.trim();
   const shared = await groups.getGroupByInviteCode(text.toUpperCase());
-  if (shared) return { group: shared, personalInviteId: null };
+  if (shared) {
+    return { group: shared, personalInviteId: null, guestId: null };
+  }
 
   const invite = await memberships.getPersonalInvite(
     hashInviteToken(text),
@@ -30,5 +32,6 @@ export async function resolveInvite(
     // Falls back to a request if the inviter is no longer an admin
     personalInviteId:
       inviter && isGroupAdmin(inviter.role) ? invite.id : null,
+    guestId: invite.guestId,
   };
 }

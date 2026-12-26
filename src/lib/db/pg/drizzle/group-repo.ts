@@ -82,6 +82,7 @@ export class GroupRepo {
         name: user.name,
         email: user.email,
         role: member.role,
+        isGuest: member.isGuest,
         createdAt: member.createdAt,
         leftAt: member.leftAt,
       })

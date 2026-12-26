@@ -6,6 +6,7 @@ import { GroupRepo, groupRepo } from "@/lib/db/pg/drizzle/group-repo";
 import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
 import { sendEmails } from "@/lib/email";
 import { assertGroupMembers } from "@/services/expenses/guards";
+import { UserError } from "@/utils/errors/user-error";
 import { isGroupAdmin } from "@/utils/group/permissions";
 import { createInviteToken } from "./invite-token";
 import { Logger } from "@/lib/logger";
@@ -22,6 +23,8 @@ const MAX_INVITES_PER_DAY = 30;
 export async function inviteMembers(
   groupId: string,
   emails: string[],
+  /** Lets the one person invited take over this guest's place. */
+  guestId?: string,
 ): Promise<{ error: string | null; sent: number }> {
   try {
     const requested = new Set(inviteEmailsSchema.parse(emails));
@@ -33,6 +36,14 @@ export async function inviteMembers(
         const members = await repo.getGroupMembers(groupId);
         // An admin's invite lets the person in without approval
         const isAdmin = isGroupAdmin(me.role);
+
+        const guest = guestId && members.find((m) => m.id === guestId);
+        if (guestId && (!guest || !guest.isGuest || guest.leftAt)) {
+          throw new UserError("They already joined or left the group.");
+        }
+        if (guestId && (!isAdmin || requested.size !== 1)) {
+          throw new UserError("Only a group admin can invite one person here.");
+        }
 
         // One request at a time per user, so the daily limit can't be raced
         await repo.lockUser(user.id);
@@ -70,12 +81,17 @@ export async function inviteMembers(
             email,
             role: "member",
             tokenHash,
+            guestId,
             inviterId: user.id,
             createdAt: new Date(),
             expiresAt: new Date(Date.now() + 7 * DAY_MS),
           })),
         );
-        return { group, invitations: drafts };
+        return {
+          group,
+          invitations: drafts,
+          guestName: guest ? guest.name : null,
+        };
       });
 
       if (!plan) {
@@ -85,7 +101,7 @@ export async function inviteMembers(
         };
       }
 
-      const { group, invitations } = plan;
+      const { group, invitations, guestName } = plan;
       if (invitations.length === 0) return { error: null, sent: 0 };
 
       try {
@@ -94,7 +110,11 @@ export async function inviteMembers(
             to: email,
             subject: "You're invited to share expenses on Merizo",
             heading: `Join ${group.name}`,
-            body: `${user.name} invited you to share expenses in "${group.name}" on Merizo.`,
+            body: `${user.name} invited you to share expenses in "${group.name}" on Merizo.${
+              guestName
+                ? ` You're already in it as "${guestName}", and your costs so far are waiting for you.`
+                : ""
+            }`,
             action: {
               label: "Join group",
               url: new URL(getJoinPath(token ?? group.inviteCode), getAppUrl())
@@ -119,7 +139,10 @@ export async function inviteMembers(
   } catch (error) {
     logger.error("Failed to invite members", error as Error);
     return {
-      error: "We couldn't send the invites. Please try again.",
+      error:
+        error instanceof UserError
+          ? error.message
+          : "We couldn't send the invites. Please try again.",
       sent: 0,
     };
   }

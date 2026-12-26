@@ -5,6 +5,7 @@ import { ShareIcon } from "lucide-react";
 import { Modal } from "@/ui/shared/modal";
 import { Button } from "@/ui/base/button";
 import { inviteMembers } from "@/services/groups/invite-actions";
+import { AddGuestForm } from "./add-guest-form";
 import { EmailListInput } from "@/ui/shared/inputs/email-list-input";
 import { GroupCodeDisplay } from "@/ui/shared/group-code-display";
 import { shareInvite } from "@/utils/group/share-invite";
@@ -16,6 +17,7 @@ interface InviteMembersModalProps {
   groupId: string;
   groupName: string;
   inviteCode: string;
+  isAdmin: boolean;
 }
 
 export function InviteMembersModal({
@@ -24,6 +26,7 @@ export function InviteMembersModal({
   groupId,
   groupName,
   inviteCode,
+  isAdmin,
 }: InviteMembersModalProps) {
   const [emails, setEmails] = useState<string[]>([]);
   const [isSending, startSending] = useTransition();
@@ -93,11 +96,24 @@ export function InviteMembersModal({
           </Button>
         )}
       </div>
+
+      {isAdmin && (
+        <div className="border-t pt-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-medium">No account yet?</h3>
+            <p className="text-sm text-muted-foreground">
+              Add them by name and start splitting. They can take over when they
+              join.
+            </p>
+          </div>
+          <AddGuestForm groupId={groupId} />
+        </div>
+      )}
     </div>
   );
 
   return (
-    <Modal open={open} onClose={handleClose} title="Invite people">
+    <Modal open={open} onClose={handleClose} title={isAdmin ? "Add people" : "Invite people"}>
       {content}
     </Modal>
   );

@@ -3,9 +3,12 @@
 import { answerJoinRequest } from "@/services/groups/join-actions";
 import type { ManageGroupData } from "@/services/groups/manage-actions";
 import { Button } from "@/ui/base/button";
+import { UserIcon, UserPlusIcon } from "lucide-react";
 import { UserAvatar } from "./avatar";
+import { ChoiceChip } from "./choice-chip";
+import { ConfirmDialog } from "./confirm-dialog";
 import { formatDate } from "@/utils/activity-log";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 export const getJoinRequestsTitle = (count: number) =>
@@ -17,10 +20,15 @@ export const JOIN_REQUESTS_TEXT =
 interface JoinRequestListProps {
   groupId: string;
   requests: ManageGroupData["requests"];
+  guests: { id: string; name: string }[];
 }
 
 /** People asking to join, for admins to approve or decline. */
-export function JoinRequestList({ groupId, requests }: JoinRequestListProps) {
+export function JoinRequestList({
+  groupId,
+  requests,
+  guests,
+}: JoinRequestListProps) {
   const [isPending, startTransition] = useTransition();
 
   const answer = (userId: string, name: string, approve: boolean) => {
@@ -61,18 +69,88 @@ export function JoinRequestList({ groupId, requests }: JoinRequestListProps) {
             >
               Decline
             </Button>
-            <Button
-              size="sm"
+            {guests.length > 0 ? (
+              <ApproveAs
+                name={name}
+                guests={guests}
+                disabled={isPending}
+                onApprove={async (guestId) => {
+                  const { error } = await answerJoinRequest(
+                    groupId,
+                    userId,
+                    true,
+                    guestId,
+                  );
+                  if (!error) toast.success(`${name} is in`);
+                  return error;
+                }}
+              />
+            ) : (
+              <Button
+                size="sm"
                 className="flex-1 sm:flex-none"
-              disabled={isPending}
-              aria-label={`Approve ${name}`}
-              onClick={() => answer(userId, name, true)}
-            >
-              Approve
-            </Button>
+                disabled={isPending}
+                aria-label={`Approve ${name}`}
+                onClick={() => answer(userId, name, true)}
+              >
+                Approve
+              </Button>
+            )}
           </div>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Asks if the person was already added by name, so they keep that history. */
+function ApproveAs({
+  name,
+  guests,
+  disabled,
+  onApprove,
+}: {
+  name: string;
+  guests: JoinRequestListProps["guests"];
+  disabled: boolean;
+  onApprove: (guestId?: string) => Promise<string | null>;
+}) {
+  const [guestId, setGuestId] = useState<string>();
+
+  return (
+    <ConfirmDialog
+      trigger={
+        <Button
+          size="sm"
+          className="flex-1 sm:flex-none"
+          disabled={disabled}
+          aria-label={`Approve ${name}`}
+        >
+          Approve
+        </Button>
+      }
+      title={`Who is ${name}?`}
+      description="If you already added them by name, pick that name. They take over its expenses and payments, and you can't undo it."
+      confirmLabel="Approve"
+      onConfirm={() => onApprove(guestId)}
+    >
+      <div className="flex flex-wrap gap-2 max-h-60 overflow-y-auto">
+        <ChoiceChip
+          icon={UserPlusIcon}
+          label="Someone new"
+          isSelected={!guestId}
+          onClick={() => setGuestId(undefined)}
+        />
+        {guests.map((guest) => (
+          <ChoiceChip
+            key={guest.id}
+            icon={UserIcon}
+            label={guest.name}
+            isSelected={guestId === guest.id}
+            onClick={() => setGuestId(guest.id)}
+          />
+        ))}
+      </div>
+    </ConfirmDialog>
   );
 }

@@ -41,6 +41,9 @@ export type DashboardData = {
     email: string;
     requestedAt: Date;
   }[];
+  /** People without an account, for admins to match with who joins. */
+  guests: { id: string; name: string }[];
+  isAdmin: boolean;
   currentMemberId: string;
   userName: string;
 };

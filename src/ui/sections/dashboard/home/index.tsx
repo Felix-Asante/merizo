@@ -68,6 +68,7 @@ export function DashboardHome({
           <JoinRequestList
             groupId={group.id}
             requests={joinRequests.slice(0, MAX_JOIN_REQUESTS)}
+            guests={data.guests}
           />
           {joinRequests.length > MAX_JOIN_REQUESTS && (
             <Link
@@ -85,6 +86,7 @@ export function DashboardHome({
           <GettingStarted
             groupName={group.name}
             people={people}
+            isAdmin={data.isAdmin}
             onInvite={openInvite}
           />
           <QuickActions />
@@ -131,6 +133,7 @@ export function DashboardHome({
         groupId={group.id}
         groupName={group.name}
         inviteCode={group.inviteCode}
+        isAdmin={data.isAdmin}
       />
     </div>
   );

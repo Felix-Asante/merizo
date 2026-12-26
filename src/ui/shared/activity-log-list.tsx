@@ -35,6 +35,7 @@ const ICONS: Record<ActivityLogAction, LucideIcon> = {
   settlement_declined: XIcon,
   month_closed: LockIcon,
   month_reopened: LockOpenIcon,
+  guest_added: UserPlusIcon,
   member_joined: UserPlusIcon,
   member_left: LogOutIcon,
   member_removed: UserMinusIcon,

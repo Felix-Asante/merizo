@@ -28,7 +28,11 @@ export function ManageGroup({ data }: { data: ManageGroupData }) {
           title={getJoinRequestsTitle(requests.length)}
           text={JOIN_REQUESTS_TEXT}
         >
-          <JoinRequestList groupId={group.id} requests={requests} />
+          <JoinRequestList
+            groupId={group.id}
+            requests={requests}
+            guests={members.filter((m) => m.isGuest)}
+          />
         </SettingsRow>
       )}
       <MemberList group={group} me={me} members={members} />

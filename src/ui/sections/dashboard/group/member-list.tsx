@@ -16,8 +16,11 @@ import {
   isGroupOwner,
 } from "@/utils/group/permissions";
 import { formatMoney } from "@/utils/money";
+import { Input } from "@/ui/base/input";
+import { inviteMembers } from "@/services/groups/invite-actions";
 import { useState } from "react";
 import { toast } from "sonner";
+import { REGEX_PATTERNS } from "@/validation/validation-helpers";
 import { SettingsRow } from "@/ui/shared/settings-row";
 
 type MemberListProps = Pick<ManageGroupData, "group" | "me" | "members">;
@@ -68,7 +71,9 @@ export function MemberList({ group, me, members }: MemberListProps) {
                     {isMe && " (you)"}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">
-                    {getRoleLabel(member.role)}
+                    {member.isGuest
+                      ? "No account yet"
+                      : getRoleLabel(member.role)}
                     {member.email && ` · ${member.email}`}
                   </p>
                 </div>
@@ -87,7 +92,10 @@ export function MemberList({ group, me, members }: MemberListProps) {
 
               {canManage && isOpen && (
                 <div className="flex flex-wrap gap-2 mt-3 pl-13">
-                  {isOwner && (
+                  {member.isGuest && isGroupAdmin(me.role) && (
+                    <InviteGuest groupId={group.id} guest={member} />
+                  )}
+                  {isOwner && !member.isGuest && (
                     <>
                       <ConfirmDialog
                         trigger={
@@ -146,7 +154,7 @@ export function MemberList({ group, me, members }: MemberListProps) {
                         </Button>
                       }
                       title={`Remove ${member.name}?`}
-                      description={`${describeOpenBalance(member.balance, group.currency, "They")}They lose access right away. Their past expenses stay, so nobody's balance changes.`}
+                      description={`${describeOpenBalance(member.balance, group.currency, "They")}${member.isGuest ? "" : "They lose access right away. "}Their past expenses stay, so nobody's balance changes.`}
                       confirmLabel="Remove"
                       destructive
                       onConfirm={async () => {
@@ -166,5 +174,54 @@ export function MemberList({ group, me, members }: MemberListProps) {
         })}
       </ul>
     </SettingsRow>
+  );
+}
+
+function InviteGuest({
+  groupId,
+  guest,
+}: {
+  groupId: string;
+  guest: { id: string; name: string };
+}) {
+  const [email, setEmail] = useState("");
+
+  return (
+    <ConfirmDialog
+      trigger={
+        <Button variant="secondary" size="sm">
+          Invite by email
+        </Button>
+      }
+      title={`Invite ${guest.name}`}
+      description="Whoever opens the link takes over this place, with its expenses and payments. Check the address."
+      confirmLabel="Send invite"
+      onConfirm={async () => {
+        if (!REGEX_PATTERNS.Email.test(email.trim())) {
+          return "Please enter a valid email";
+        }
+        const { error, sent } = await inviteMembers(
+          groupId,
+          [email],
+          guest.id,
+        );
+        if (error) return error;
+        if (sent === 0) {
+          return "They're already a member or were invited in the last day. Cancel that invite first.";
+        }
+        toast.success("Invite sent", { description: email.trim() });
+        setEmail("");
+        return null;
+      }}
+    >
+      <Input
+        type="email"
+        aria-label="Email address"
+        placeholder="name@example.com"
+        autoComplete="off"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+    </ConfirmDialog>
   );
 }

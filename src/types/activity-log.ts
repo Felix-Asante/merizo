@@ -30,6 +30,7 @@ export type ActivityLogAction =
   | "settlement_declined"
   | "month_closed"
   | "month_reopened"
+  | "guest_added"
   | "member_joined"
   | "member_left"
   | "member_removed"
@@ -52,6 +53,8 @@ export type ActivityLogData = {
   toMemberId?: string;
   /** Who a membership change is about. */
   memberId?: string;
+  /** Whose place the new member took over. */
+  guestName?: string;
   year?: number;
   month?: number;
 };

@@ -15,6 +15,7 @@ import {
 } from "@/utils/group/permissions";
 import {
   createGroupSchema,
+  guestNameSchema,
   type GroupDetailsValues,
 } from "@/validation/group-validation";
 import { runGroupAction, type ActionResult, type Repos } from "./run-group-action";
@@ -49,13 +50,17 @@ export async function getManageGroupData(groupId: string) {
         .map((m) => ({
           id: m.id,
           name: m.name,
-          email: isAdmin ? m.email : null,
+          email: isAdmin && !m.isGuest ? m.email : null,
           role: m.role,
+          isGuest: m.isGuest,
           balance: computeUserBalance(balances, m.id),
         })),
       canChangeCurrency: isGroupOwner(me.role) && !hasRecords,
       requests,
-      invites,
+      invites: invites.map(({ guestId, ...invite }) => ({
+        ...invite,
+        guestName: members.find((m) => m.id === guestId)?.name,
+      })),
     };
   });
 }
@@ -72,6 +77,10 @@ async function getTarget({ groups }: Repos, groupId: string, memberId: string) {
   const target = members.find((m) => m.id === memberId && !m.leftAt);
   if (!target) throw new UserError("This person isn't in the group anymore.");
   return target;
+}
+
+function assertHasAccount({ name, isGuest }: { name: string; isGuest: boolean }) {
+  if (isGuest) throw new UserError(`${name} needs an account first.`);
 }
 
 export async function updateGroupDetails(
@@ -127,6 +136,30 @@ export async function resetInviteCode(groupId: string): ActionResult {
   });
 }
 
+/** Someone who shares costs but hasn't signed up. */
+export async function addGuest(groupId: string, name: string): ActionResult {
+  return runGroupAction("add guest", async (user, repos) => {
+    const result = guestNameSchema.safeParse(name);
+    if (!result.success) throw new UserError(result.error.issues[0].message);
+    const { me } = await lockAndGetMe(repos, groupId, user.id);
+    if (!isGroupAdmin(me.role)) {
+      throw new UserError("Only a group admin can add people.");
+    }
+    const isTaken = (await repos.groups.getGroupMembers(groupId)).some(
+      (m) =>
+        !m.leftAt && m.name.toLowerCase() === result.data.toLowerCase(),
+    );
+    if (isTaken) {
+      throw new UserError(`"${result.data}" is already in the group.`);
+    }
+    const guest = await repos.memberships.addGuest(groupId, result.data);
+    await repos.log.add(groupId, me.id, {
+      action: "guest_added",
+      data: { memberId: guest.id },
+    });
+  });
+}
+
 export async function setMemberAdmin(
   groupId: string,
   memberId: string,
@@ -138,6 +171,7 @@ export async function setMemberAdmin(
     if (!isGroupOwner(me.role) || isGroupOwner(target.role)) {
       throw new UserError("Only the group's owner can choose admins.");
     }
+    assertHasAccount(target);
     if (isGroupAdmin(target.role) === admin) return;
     await repos.memberships.setRole(memberId, admin ? "admin" : "member");
     await repos.log.add(groupId, me.id, {
@@ -157,6 +191,7 @@ export async function transferOwnership(
     if (!isGroupOwner(me.role)) {
       throw new UserError("Only the group's owner can do this.");
     }
+    assertHasAccount(target);
     if (target.id === me.id) return;
     await repos.memberships.setRole(target.id, "owner");
     await repos.memberships.setRole(me.id, "admin");
@@ -185,6 +220,7 @@ export async function removeMember(
       throw new UserError("You can't remove this person.");
     }
     await repos.memberships.markLeft(target.id);
+    if (target.isGuest) await repos.memberships.cancelGuestInvites(target.id);
     await repos.memberships.moveSessionsFrom(groupId, target.userId);
     await repos.log.add(groupId, me.id, {
       action: isLeaving ? "member_left" : "member_removed",

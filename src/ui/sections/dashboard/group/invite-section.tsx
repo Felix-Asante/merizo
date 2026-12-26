@@ -33,7 +33,9 @@ export function InviteSection({ group, isAdmin, invites }: InviteSectionProps) {
       }
     >
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setIsOpen(true)}>Invite people</Button>
+        <Button onClick={() => setIsOpen(true)}>
+          {isAdmin ? "Add people" : "Invite people"}
+        </Button>
         {isAdmin && (
           <ConfirmDialog
             trigger={<Button variant="outline">Reset invite link</Button>}
@@ -60,6 +62,7 @@ export function InviteSection({ group, isAdmin, invites }: InviteSectionProps) {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm truncate">{invite.email}</p>
                   <p className="text-xs text-muted-foreground">
+                    {invite.guestName && `Joins as ${invite.guestName} · `}
                     Expires {formatDate(invite.expiresAt)}
                   </p>
                 </div>
@@ -97,6 +100,7 @@ export function InviteSection({ group, isAdmin, invites }: InviteSectionProps) {
         groupId={group.id}
         groupName={group.name}
         inviteCode={group.inviteCode}
+        isAdmin={isAdmin}
       />
     </SettingsRow>
   );

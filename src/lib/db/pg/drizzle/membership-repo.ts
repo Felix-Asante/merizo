@@ -24,8 +24,87 @@ export class MembershipRepo {
     return row;
   }
 
+  /** Adds a person without an account. Nobody can log in as their user. */
+  async addGuest(groupId: string, name: string) {
+    const userId = crypto.randomUUID();
+    await this.db.insert(user).values({
+      id: userId,
+      name,
+      email: `${crypto.randomUUID()}@guest.invalid`,
+    });
+    const [row] = await this.db
+      .insert(member)
+      .values({
+        id: crypto.randomUUID(),
+        organizationId: groupId,
+        userId,
+        role: "member",
+        isGuest: true,
+        createdAt: new Date(),
+      })
+      .returning();
+    return row;
+  }
+
+  /**
+   * Gives a guest's place, with its expenses and payments, to a real user.
+   * Returns null if the guest is gone or the user already has a place.
+   */
+  private async claimGuest(groupId: string, userId: string, guestId: string) {
+    const [existing] = await this.db
+      .select({ id: member.id })
+      .from(member)
+      .where(
+        and(eq(member.organizationId, groupId), eq(member.userId, userId)),
+      );
+    if (existing) return null;
+
+    const [guest] = await this.db
+      .select({ userId: member.userId, name: user.name })
+      .from(member)
+      .innerJoin(user, eq(user.id, member.userId))
+      .where(
+        and(
+          eq(member.id, guestId),
+          eq(member.organizationId, groupId),
+          eq(member.isGuest, true),
+          isNull(member.leftAt),
+        ),
+      );
+    if (!guest) return null;
+
+    const [row] = await this.db
+      .update(member)
+      .set({ userId, isGuest: false })
+      .where(eq(member.id, guestId))
+      .returning();
+    // Only now, because deleting a user also deletes their memberships
+    await this.db.delete(user).where(eq(user.id, guest.userId));
+    return { id: row.id, guestName: guest.name };
+  }
+
+  /** Takes over a guest's place if one is given and still free. */
+  async addMember(
+    groupId: string,
+    userId: string,
+    guestId?: string | null,
+  ): Promise<{ id: string; guestName?: string }> {
+    const joined =
+      (guestId && (await this.claimGuest(groupId, userId, guestId))) ||
+      (await this.addOrRestoreMember(groupId, userId));
+    await this.deleteJoinRequest(groupId, userId);
+    // Someone without a group starts in this one
+    await this.db
+      .update(session)
+      .set({ activeOrganizationId: groupId })
+      .where(
+        and(eq(session.userId, userId), isNull(session.activeOrganizationId)),
+      );
+    return joined;
+  }
+
   /** Brings back the old membership when someone returns. */
-  async addMember(groupId: string, userId: string) {
+  private async addOrRestoreMember(groupId: string, userId: string) {
     const [row] = await this.db
       .insert(member)
       .values({
@@ -39,15 +118,7 @@ export class MembershipRepo {
         target: [member.organizationId, member.userId],
         set: { leftAt: null, role: "member" },
       })
-      .returning();
-    await this.deleteJoinRequest(groupId, userId);
-    // Someone without a group starts in this one
-    await this.db
-      .update(session)
-      .set({ activeOrganizationId: groupId })
-      .where(
-        and(eq(session.userId, userId), isNull(session.activeOrganizationId)),
-      );
+      .returning({ id: member.id });
     return row;
   }
 
@@ -246,6 +317,7 @@ export class MembershipRepo {
         id: invitation.id,
         email: invitation.email,
         expiresAt: invitation.expiresAt,
+        guestId: invitation.guestId,
       })
       .from(invitation)
       .where(
@@ -257,6 +329,15 @@ export class MembershipRepo {
         ),
       )
       .orderBy(asc(invitation.createdAt));
+  }
+
+  async cancelGuestInvites(guestId: string) {
+    await this.db
+      .update(invitation)
+      .set({ status: "canceled" })
+      .where(
+        and(eq(invitation.guestId, guestId), eq(invitation.status, "pending")),
+      );
   }
 
   /** Returns false if it was already used or cancelled. */

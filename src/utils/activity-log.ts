@@ -53,6 +53,7 @@ export function describeLogEntry(
   const name = (id?: string) => names.get(id ?? "") ?? "Someone";
   const actor = name(actorId);
   const person = name(data.memberId);
+  const place = data.guestName ? ` as "${data.guestName}"` : "";
   const money = formatMoney(data.amount ?? 0, currency);
   const month = formatPeriodLabel(data.year ?? 0, data.month ?? 0);
   const payment = `a ${money} payment from ${name(data.fromMemberId)} to ${name(data.toMemberId)} for ${month}`;
@@ -83,8 +84,9 @@ export function describeLogEntry(
     month_reopened: `${actor} reopened ${month}`,
     member_joined:
       data.memberId === actorId
-        ? `${actor} joined`
-        : `${actor} let ${person} in`,
+        ? `${actor} joined${place}`
+        : `${actor} let ${person} in${place}`,
+    guest_added: `${actor} added ${person} without an account`,
     member_left: `${actor} left`,
     member_removed: `${actor} removed ${person}`,
     admin_added: `${actor} made ${person} an admin`,

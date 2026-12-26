@@ -75,8 +75,12 @@ export async function recordSettlement(
         ? await allocateAcrossMonths(repos, groupId, body)
         : [{ periodId: body.periodId, amount: body.amount }];
 
-    // Whoever got the money doesn't have to confirm their own payment
-    const isConfirmed = me.id === body.toId;
+    // Whoever got the money doesn't have to confirm their own payment, and
+    // someone without an account can't
+    const receiver = (await repos.groups.getGroupMembers(groupId)).find(
+      (m) => m.id === body.toId,
+    );
+    const isConfirmed = me.id === body.toId || !!receiver?.isGuest;
     const createdAt = new Date();
     const settlementIds: string[] = [];
     for (const part of parts) {

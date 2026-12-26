@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 interface GettingStartedProps {
   groupName: string;
   people: string[];
+  isAdmin: boolean;
   onInvite: () => void;
 }
 
@@ -16,6 +17,7 @@ interface GettingStartedProps {
 export function GettingStarted({
   groupName,
   people,
+  isAdmin,
   onInvite,
 }: GettingStartedProps) {
   const hasInvited = people.length > 1;
@@ -43,7 +45,11 @@ export function GettingStarted({
         <Step
           emoji="👋"
           title={hasInvited ? "Invite more people" : "Invite your people"}
-          text="Send a link or an email to whoever shares the costs."
+          text={
+            isAdmin
+              ? "Send a link or an email, or just add their name to start now."
+              : "Send a link or an email to whoever shares the costs."
+          }
           isDone={hasInvited}
         >
           <Button variant={hasInvited ? "outline" : "default"} onClick={onInvite}>

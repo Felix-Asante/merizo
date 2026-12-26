@@ -54,7 +54,7 @@ export function GroupExit({
     <SettingsRow
       title="Delete group"
       text={
-        members.length > 1
+        members.some((m) => m.id !== me.id && !m.isGuest)
           ? "Everyone loses access to the group and all its expenses and payments. If you only want to leave, make someone else the owner first."
           : "You lose access to the group and all its expenses and payments."
       }

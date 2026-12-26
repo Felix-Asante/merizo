@@ -30,7 +30,7 @@ export async function joinGroup(
     const { groups, memberships, log } = repos;
     const invite = await resolveInvite(groups, memberships, code, true);
     if (!invite) throw new UserError("This invite isn't valid anymore.");
-    const { group, personalInviteId } = invite;
+    const { group, personalInviteId, guestId } = invite;
     const groupId = group.id;
 
     if (!(await memberships.lockGroup(groupId))) {
@@ -44,10 +44,10 @@ export async function joinGroup(
       if (!(await memberships.closeInvite(groupId, personalInviteId, "accepted"))) {
         throw new UserError("This invite isn't valid anymore.");
       }
-      const member = await memberships.addMember(groupId, user.id);
+      const member = await memberships.addMember(groupId, user.id, guestId);
       await log.add(groupId, member.id, {
         action: "member_joined",
-        data: { memberId: member.id },
+        data: { memberId: member.id, guestName: member.guestName },
       });
       return { groupId, status: "joined" as const };
     }
@@ -107,6 +107,8 @@ export async function answerJoinRequest(
   groupId: string,
   userId: string,
   approve: boolean,
+  /** The guest this person turns out to be. */
+  guestId?: string,
 ): ActionResult {
   return runGroupAction("answer join request", async (user, repos) => {
     const { memberships, log } = repos;
@@ -122,10 +124,15 @@ export async function answerJoinRequest(
       return;
     }
 
-    const member = await memberships.addMember(groupId, userId);
+    const member = await memberships.addMember(groupId, userId, guestId);
+    if (guestId && !member.guestName) {
+      throw new UserError(
+        "They can't take that place, because it's gone or they were in this group before. Choose \"Someone new\" instead.",
+      );
+    }
     await log.add(groupId, me.id, {
       action: "member_joined",
-      data: { memberId: member.id },
+      data: { memberId: member.id, guestName: member.guestName },
     });
     const joined = (await repos.groups.getGroupMembers(groupId)).find(
       (m) => m.id === member.id,
