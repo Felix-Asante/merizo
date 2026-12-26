@@ -1,0 +1,30 @@
+name: Daily job
+
+# Works with any host: it only calls the live site's address.
+# GitHub runs schedules from the default branch only.
+on:
+  schedule:
+    - cron: "17 7 * * *" # UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: daily-job
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the daily job
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          : "${APP_URL:?Add the APP_URL variable in the repository settings}"
+          : "${CRON_SECRET:?Add the CRON_SECRET secret in the repository settings}"
+          # Safe to retry. The reply isn't printed, because these logs are public
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 90 --retry 3 \
+            -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron/daily")
+          echo "The site answered $status"
+          [ "$status" = 200 ]
