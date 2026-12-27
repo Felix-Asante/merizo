@@ -5,7 +5,7 @@ import { SettleUp } from "@/ui/sections/dashboard/settle-up";
 
 export default async function SettleUpPage() {
   const activeGroupId = await getActiveOrganizationId();
-  if (!activeGroupId) redirect("/");
+  if (!activeGroupId) redirect("/home");
 
   const { data } = await getSettlementSuggestions(activeGroupId);
   if (!data) throw new Error("Failed to load settle data");

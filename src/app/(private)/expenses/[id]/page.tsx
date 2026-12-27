@@ -9,7 +9,7 @@ export default async function ExpensePage({
   params: Promise<{ id: string }>;
 }) {
   const groupId = await getActiveOrganizationId();
-  if (!groupId) redirect("/");
+  if (!groupId) redirect("/home");
 
   const expense = await getExpenseDetails(groupId, (await params).id);
   if (!expense) notFound();

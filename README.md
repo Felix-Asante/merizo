@@ -116,11 +116,10 @@ GitHub runs the lint, tests, migrations and build on every pull request and ever
 
 ```
 src/
-├── app/                    # Next.js App Router
-│   ├── (private)/          # Signed-in pages: home, expenses, settle up, group...
+├── app/                    # Next.js App Router. page.tsx is the public page, at /
+│   ├── (private)/          # Signed-in pages: /home, expenses, settle up, group...
 │   ├── (public)/           # Login, sign up, forgot password
 │   ├── (legal)/            # Privacy, terms, contact
-│   ├── welcome/            # Public page, shown at / to signed-out visitors
 │   ├── join/               # Invite links
 │   └── api/                # Auth, daily job, health check
 ├── config/                 # App name, currencies, categories, environment checks

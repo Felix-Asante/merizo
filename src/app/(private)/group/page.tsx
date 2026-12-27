@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 export default async function GroupPage() {
   const groupId = await getActiveOrganizationId();
-  if (!groupId) redirect("/");
+  if (!groupId) redirect("/home");
 
   const data = await getManageGroupData(groupId);
   return <ManageGroup key={groupId} data={data} />;

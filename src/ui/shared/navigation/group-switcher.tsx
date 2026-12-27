@@ -48,7 +48,7 @@ export function GroupSwitcher({
     startTransition(async () => {
       try {
         await setActiveGroupClient(groupId);
-        router.push("/");
+        router.push("/home");
         router.refresh();
       } catch {
         toast.error("Couldn't switch groups. Please try again.");

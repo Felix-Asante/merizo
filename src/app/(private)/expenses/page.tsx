@@ -11,7 +11,7 @@ export default async function CreateExpensePage({
 }) {
   const groupId = await getActiveOrganizationId();
   const data = groupId && (await getExpenseFormData(groupId));
-  if (!data) redirect("/");
+  if (!data) redirect("/home");
 
   const { repeat } = await searchParams;
   return (

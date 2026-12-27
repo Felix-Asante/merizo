@@ -24,7 +24,7 @@ export default async function HistoryPage({
   searchParams: Promise<{ page?: string | string[] }>;
 }) {
   const groupId = await getActiveOrganizationId();
-  if (!groupId) redirect("/");
+  if (!groupId) redirect("/home");
 
   const page = Math.min(Math.max(1, Number((await searchParams).page) | 0), 1e6);
   const { entries, hasMore, members, currency } = await getHistoryPageData(

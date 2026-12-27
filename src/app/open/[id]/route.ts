@@ -9,7 +9,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/open/[id]">) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?group=${encodeURIComponent(id)}`);
 
-  if (!(await groupRepo.getActiveMember(id, user.id))) redirect("/");
+  if (!(await groupRepo.getActiveMember(id, user.id))) redirect("/home");
   await setActiveGroup(id);
   redirect("/settle");
 }

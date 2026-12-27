@@ -13,7 +13,7 @@ async function PublicLayoutGuard({
   });
 
   if (session) {
-    redirect("/");
+    redirect("/home");
   }
 
   return <div>{children}</div>;
