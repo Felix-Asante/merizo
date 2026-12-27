@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   metadataBase: appUrl ? new URL(appUrl) : undefined,
   title: AppConfig.title,
   description: AppConfig.description,
+  // iPhones ignore the manifest's colors: this makes the status bar dark
+  appleWebApp: { title: AppConfig.name, statusBarStyle: "black" },
   // Link previews use each page's own title and description. A page that sets
   // openGraph itself loses the image next to this file
   openGraph: {

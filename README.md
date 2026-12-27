@@ -17,6 +17,7 @@
 - **Activity and history** — What was added, changed or deleted, and by whom
 - **Spending** — Totals per month and category, and an Excel export
 - **Emails** — Payment reminders and a weekly summary, which people can turn off
+- **Installable** — Add it to a phone's home screen or a computer, and it opens like an app. It needs an internet connection
 - **Accounts** — Email and password login with confirmed emails, password reset and account deletion, with [Better Auth](https://www.better-auth.com/)
 
 ---

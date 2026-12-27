@@ -5,6 +5,7 @@ import { ChangePasswordForm } from "./change-password-form";
 import type { EmailPreferences as Preferences } from "@/lib/db/pg/drizzle/notification-repo";
 import { DeleteAccountButton } from "./delete-account-button";
 import { EmailPreferences } from "./email-preferences";
+import { InstallApp } from "./install-app";
 import { LogoutButton } from "./logout-button";
 import { ProfileNameForm } from "./profile-name-form";
 import Link from "next/link";
@@ -46,6 +47,8 @@ export function ProfilePage({
       >
         <ChangePasswordForm email={email} />
       </SettingsRow>
+
+      <InstallApp />
 
       <SettingsRow
         title="Delete account"
