@@ -13,7 +13,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy policy"
       intro="Merizo stores what it needs to split your bills. No ads, no tracking, and your data is never sold."
-      updated="December 26, 2026"
+      updated="December 27, 2026"
     >
       <LegalSection title="Who is responsible">
         <p>
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>
-          Error logs can also contain a name, email address or IP address. They
+          Merizo&apos;s own error logs can also contain a name, email address or IP address. They
           are only used to fix problems.
         </p>
       </LegalSection>
@@ -92,6 +92,14 @@ export default function PrivacyPage() {
             data for me: the hosting and database providers, and Resend, which
             delivers the emails. Resend is based in the United States, so your
             email address and the content of those emails can be handled there.
+          </li>
+          <li>
+            <strong>Sentry,</strong> a company based in the United States, gets
+            a report when something breaks: what went wrong, where in the code
+            and on which screen. Names, email addresses, expense titles, amounts
+            and invite links are left out. Reports sent by your browser reach
+            Sentry with your IP address, like any request, but Merizo asks it
+            not to store it.
           </li>
           <li>
             <strong>Me,</strong> when I need to fix a problem or answer you.

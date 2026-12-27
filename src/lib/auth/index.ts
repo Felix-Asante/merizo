@@ -17,6 +17,9 @@ import {
   sendResetPasswordEmail,
   sendVerificationEmail,
 } from "../email/auth-emails";
+import { Logger } from "../logger";
+
+const logger = new Logger("Auth");
 
 const GROUP_ENDPOINTS = [
   "/organization/set-active",
@@ -62,6 +65,20 @@ export const auth = betterAuth({
       organization: schemas.group,
     },
   }),
+  onAPIError: {
+    onError: (error) => {
+      if (error instanceof APIError && error.statusCode < 500) return;
+      logger.error("Auth request failed", error as Error);
+    },
+  },
+  logger: {
+    // Failed emails only show up here
+    log: (level, message, ...args) => {
+      const error = args.find((arg) => arg instanceof Error);
+      if (level === "error" && error) logger.error(message, error);
+      else console[level](`[Auth] ${message}`, ...args);
+    },
+  },
   // Send after responding, so timing doesn't reveal which emails have accounts
   advanced: { backgroundTasks: { handler: (task) => after(task) } },
   // Would skip the guess limit and the email in our changePassword action
