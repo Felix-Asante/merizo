@@ -33,7 +33,7 @@ export function Chatter({
         >
           <p
             className={cn(
-              "relative max-w-36 sm:max-w-44 rounded-2xl bg-white text-ink px-4 py-2.5 text-center text-sm sm:text-base font-medium shadow-lg shadow-ink/10",
+              "relative max-w-36 sm:max-w-44 rounded-2xl bg-white text-ink px-4 py-2.5 text-center text-sm sm:text-base font-medium",
               "after:absolute after:left-1/2 after:-bottom-1.5 after:size-4 after:-translate-x-1/2 after:rotate-45 after:rounded-xs after:bg-white",
               i % 2 === 0 ? "mb-3 sm:mb-7" : "mb-3",
             )}

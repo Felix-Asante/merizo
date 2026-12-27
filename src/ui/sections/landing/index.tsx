@@ -146,7 +146,7 @@ export function LandingPage() {
                 aria-hidden
                 className="absolute inset-x-0 top-0 bottom-8 rounded-2xl bg-lime-400 origin-bottom rotate-4 motion-safe:animate-[fan_700ms_cubic-bezier(.2,1.4,.4,1)]"
               />
-              <div className="relative drop-shadow-xl drop-shadow-ink/15">
+              <div className="relative">
                 <SplitDemo />
               </div>
             </div>
@@ -266,7 +266,7 @@ export function LandingPage() {
                     id="leo"
                     className="size-24 sm:size-36 -mb-6 sm:-mb-9 max-sm:-ml-3"
                   />
-                  <div className="flex-1 rounded-2xl bg-white p-5 shadow-lg shadow-violet-900/10">
+                  <div className="flex-1 rounded-2xl bg-white p-5">
                     <p className="font-display text-xl font-semibold">
                       You owe Maya €30.00
                     </p>
@@ -304,22 +304,20 @@ export function LandingPage() {
               "grid lg:grid-cols-2 items-start gap-14 lg:gap-20",
             )}
           >
-            <div className="drop-shadow-xl drop-shadow-ink/10">
-              <div className="receipt-edge rounded-t-2xl bg-white px-6 sm:px-10 pt-9 pb-12 tabular-nums">
-                <h2 className={HEADING}>Free. Here&apos;s the receipt.</h2>
-                <ul className="mt-8 space-y-3">
-                  {INCLUDED.map((item) => (
-                    <li key={item} className="flex justify-between gap-4">
-                      <span>{item}</span>
-                      <span className="text-ink/70">€0.00</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-6 flex items-baseline justify-between border-t-2 border-dashed border-ink/20 pt-5 font-display font-semibold">
-                  <span className="text-2xl">Total</span>
-                  <span className="text-5xl">€0.00</span>
-                </p>
-              </div>
+            <div className="receipt-edge rounded-t-2xl bg-white px-6 sm:px-10 pt-9 pb-12 tabular-nums">
+              <h2 className={HEADING}>Free. Here&apos;s the receipt.</h2>
+              <ul className="mt-8 space-y-3">
+                {INCLUDED.map((item) => (
+                  <li key={item} className="flex justify-between gap-4">
+                    <span>{item}</span>
+                    <span className="text-ink/70">€0.00</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-6 flex items-baseline justify-between border-t-2 border-dashed border-ink/20 pt-5 font-display font-semibold">
+                <span className="text-2xl">Total</span>
+                <span className="text-5xl">€0.00</span>
+              </p>
             </div>
 
             <div id="questions" className="scroll-mt-24">
