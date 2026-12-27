@@ -17,6 +17,7 @@
 - **Activity and history** — What was added, changed or deleted, and by whom
 - **Spending** — Totals per month and category, and an Excel export
 - **Emails** — Payment reminders and a weekly summary, which people can turn off
+- **Installable** — Add it to a phone's home screen or a computer, and it opens like an app. It needs an internet connection
 - **Accounts** — Email and password login with confirmed emails, password reset and account deletion, with [Better Auth](https://www.better-auth.com/)
 
 ---
@@ -69,6 +70,8 @@ cp .env.example .env
 | `RESEND_API_KEY` | Production only. API key from [Resend](https://resend.com/) |
 | `EMAIL_FROM` | Production only. Sender, e.g. `Merizo <hello@your-domain.com>`. The domain must be verified in Resend |
 | `CONTACT_EMAIL` | Optional. Shown publicly on the contact page, privacy policy and terms. Read when building |
+| `NEXT_PUBLIC_SENTRY_DSN` | Optional. Sends errors to [Sentry](https://sentry.io/), without names, emails, titles, amounts or links. Read when building |
+| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | Optional. Used when building, so error reports show the original code |
 | `CRON_SECRET` | Optional. Protects the daily job, which doesn't run without it, see [Deployment](#deployment) |
 
 The server won't start if one that isn't optional is missing.
@@ -153,7 +156,7 @@ drizzle/                    # Database migrations
 - **Database** — Use a managed PostgreSQL instance (e.g. Vercel Postgres, Neon, Supabase, RDS).
 - **Migrations** — Back up the database, then run `bun run db:migrate` before the new version goes live. The new code can fail on the old structure. On Neon, use the URL without `-pooler` for this.
 - **App** — Build with `bun run build` and run `bun run start`, or deploy to [Vercel](https://vercel.com/) (recommended for Next.js).
-- **Env** — Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your production URL), `RESEND_API_KEY`, `EMAIL_FROM`, `CONTACT_EMAIL` and `CRON_SECRET`.
+- **Env** — Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your production URL), `RESEND_API_KEY`, `EMAIL_FROM`, `CONTACT_EMAIL`, `CRON_SECRET` and `NEXT_PUBLIC_SENTRY_DSN`.
 - **Daily job** — `.github/workflows/daily-job.yml` calls `GET /api/cron/daily` on the live site every morning, whatever the host. In the GitHub repository settings (Secrets and variables → Actions), add the variable `APP_URL` (your production URL) and the secret `CRON_SECRET` (the same value as on the host). It runs from the `main` branch only, and GitHub pauses it after 60 days without activity in a public repository. It erases groups, expenses and payments 30 days after they were deleted, as the privacy policy promises, adds repeating expenses in groups nobody opens, and sends the weekly summary. Without it, nothing is erased and no summaries go out.
 - **Health check** — `GET /api/health` answers 200 when the app can reach its database, and 503 when it can't. Point an uptime monitor at it.
 - **Link previews** — `BETTER_AUTH_URL` must also be set while building, or shared links show no picture.

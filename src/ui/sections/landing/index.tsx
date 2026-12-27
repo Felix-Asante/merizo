@@ -38,6 +38,11 @@ const QUESTIONS = [
       "No. Add them by name and split bills with them right away. If they sign up later, they can take over their place in the group. Email reminders only reach friends who have joined.",
   },
   {
+    question: "Is there an app?",
+    answer:
+      "Yes, and you don't need an app store for it. Use Merizo in any browser, or add it to your home screen and it opens like an app. On most phones, your Profile page shows you how.",
+  },
+  {
     question: "Who can see our expenses?",
     answer:
       "Only the people in your group. Someone who joins with the group's code has to be approved by an admin first.",
@@ -132,7 +137,10 @@ export function LandingPage() {
               Create a free account
             </Link>
             <p className="mt-3 text-sm text-ink/75">
-              Free. Add friends by name, no account needed.
+              Free. Add friends by name, even without an account.
+              <span className="block">
+                Works in your browser. No app store needed.
+              </span>
             </p>
           </div>
 

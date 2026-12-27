@@ -1,8 +1,22 @@
 "use client";
 
+import { captureException } from "@sentry/nextjs";
+import { useEffect } from "react";
+
 import { Button } from "@/ui/base/button";
 
-export default function PrivateError({ retry }: { retry: () => void }) {
+export default function PrivateError({
+  error,
+  retry,
+}: {
+  error: Error & { digest?: string };
+  retry: () => void;
+}) {
+  useEffect(() => {
+    // Errors with a digest happened on the server, which already reported them
+    if (!error.digest) captureException(error);
+  }, [error]);
+
   return (
     <div
       role="alert"

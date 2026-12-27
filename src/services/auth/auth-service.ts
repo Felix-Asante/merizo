@@ -1,5 +1,6 @@
 import { authClient } from "@/lib/auth/client";
 import { getJoinPath } from "@/utils/group/join-path";
+import { UserError } from "@/utils/errors/user-error";
 import type { AuthClient, AuthInterface } from "./interface";
 
 const FRIENDLY_MESSAGES: Record<string, string> = {
@@ -16,12 +17,17 @@ export const isEmailNotVerified = (error: unknown) =>
   error instanceof Error &&
   (error.cause as { code?: string } | undefined)?.code === "EMAIL_NOT_VERIFIED";
 
-function toFriendlyError(error: { code?: string; message?: string }) {
+function toFriendlyError(error: {
+  code?: string;
+  message?: string;
+  status?: number;
+}) {
   const message =
     FRIENDLY_MESSAGES[error.code ?? ""] ||
     error.message ||
     "Something went wrong. Please try again.";
-  return new Error(message, { cause: error });
+  // With a status, the server answered and already reported what went wrong there
+  return new (error.status ? UserError : Error)(message, { cause: error });
 }
 
 export function createAuthService(client: AuthClient): AuthInterface {

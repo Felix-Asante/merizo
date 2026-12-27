@@ -1,4 +1,7 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+
+const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 // Inline scripts stay allowed: nonces would make every page render on request
 const contentSecurityPolicy = [
@@ -6,6 +9,7 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
+  `connect-src 'self'${sentryDsn ? ` ${new URL(sentryDsn).origin}` : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -39,4 +43,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Readable error locations need SENTRY_ORG, SENTRY_PROJECT and SENTRY_AUTH_TOKEN
+export default withSentryConfig(nextConfig, {
+  silent: true,
+  telemetry: false,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  bundleSizeOptimizations: {
+    excludeTracing: true,
+    excludeDebugStatements: true,
+  },
+});
