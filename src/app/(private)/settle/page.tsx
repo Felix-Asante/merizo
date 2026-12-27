@@ -8,7 +8,7 @@ export default async function SettleUpPage() {
   if (!activeGroupId) redirect("/");
 
   const { data } = await getSettlementSuggestions(activeGroupId);
-  if (!data) redirect("/");
+  if (!data) throw new Error("Failed to load settle data");
 
   return <SettleUp settlementData={data} groupId={activeGroupId} />;
 }

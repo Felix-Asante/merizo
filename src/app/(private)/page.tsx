@@ -1,35 +1,37 @@
-import { getUserGroups, ensureDefaultGroup } from "@/services/groups/groups-service-server";
-import { getActiveOrganizationId } from "@/lib/auth/server";
+import { getActiveOrganizationId, getCurrentUser } from "@/lib/auth/server";
 import { getDashboardData } from "@/services/dashboard/dashboard-actions";
+import { getUserGroups } from "@/services/groups/groups-service-server";
+import { getMyPendingRequests } from "@/services/groups/join-actions";
 import { DashboardHome } from "@/ui/sections/dashboard/home";
-import { DashboardShimmer } from "@/ui/sections/dashboard/home/dashboard-shimmer";
-import { Suspense } from "react";
+import { NoGroupView } from "@/ui/sections/dashboard/home/no-group-view";
 
-async function DashboardLoader() {
-  const [{ data: groups }, activeGroupId] = await Promise.all([
-    getUserGroups(),
-    getActiveOrganizationId(),
-  ]);
+export default async function Home() {
+  const [{ data: groups }, activeGroupId, pendingRequests, user] =
+    await Promise.all([
+      getUserGroups(),
+      getActiveOrganizationId(),
+      getMyPendingRequests(),
+      getCurrentUser(),
+    ]);
 
-  if (!activeGroupId && groups.length > 0) {
-    await ensureDefaultGroup();
+  const group = groups.find((g) => g.id === activeGroupId) ?? groups[0];
+  if (!group) {
+    return (
+      <NoGroupView
+        userName={user?.name ?? ""}
+        pendingRequests={pendingRequests}
+      />
+    );
   }
 
-  const groupId = activeGroupId ?? groups[0]?.id;
-  let initialData = null;
+  const { data } = await getDashboardData(group.id);
+  if (!data) throw new Error("Failed to load home data");
 
-  if (groupId) {
-    const result = await getDashboardData(groupId);
-    initialData = result.data;
-  }
-
-  return <DashboardHome groups={groups} initialData={initialData} />;
-}
-
-export default function Home() {
   return (
-    <Suspense fallback={<DashboardShimmer />}>
-      <DashboardLoader />
-    </Suspense>
+    <DashboardHome
+      group={group}
+      data={data}
+      pendingRequests={pendingRequests}
+    />
   );
 }

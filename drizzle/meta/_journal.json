@@ -50,6 +50,90 @@
       "when": 1771844731394,
       "tag": "0006_lean_makkari",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798214668990,
+      "tag": "0007_settlement_details_and_constraints",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798238850504,
+      "tag": "0008_members_leaving_and_activity_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798273368193,
+      "tag": "0009_join_requests_and_personal_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798274810160,
+      "tag": "0010_soft_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798281926849,
+      "tag": "0011_recurring_expenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798282618598,
+      "tag": "0012_expense_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798284573590,
+      "tag": "0013_split_by_shares",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798285420320,
+      "tag": "0014_payment_confirmation",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798286448169,
+      "tag": "0015_guest_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798287907235,
+      "tag": "0016_expense_currencies",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798289046778,
+      "tag": "0017_email_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798328625148,
+      "tag": "0018_money_indexes",
+      "breakpoints": true
     }
   ]
 }

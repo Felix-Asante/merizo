@@ -1,78 +1,109 @@
 "use client";
 
 import { useCurrentUser } from "@/hooks/api/use-current-user";
+import type { UserGroup } from "@/types/groups";
 import { buttonVariants } from "@/ui/base/button";
-import { Separator } from "@/ui/base/separator";
 import { AppBrand } from "@/ui/shared/app-brand";
 import { UserAvatar } from "@/ui/shared/avatar";
 import { cn } from "@/ui/utils";
-import { ActivityIcon, HandCoinsIcon, HomeIcon, PlusIcon } from "lucide-react";
+import {
+  ChartColumnIcon,
+  HandCoinsIcon,
+  HouseIcon,
+  PlusIcon,
+  ReceiptTextIcon,
+  RepeatIcon,
+  UsersIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogoutButton } from "./logout-button";
+import { GroupSwitcher } from "./group-switcher";
+import { isInSection } from "./is-in-section";
 
 const navItems = [
-  { href: "/", icon: HomeIcon, label: "Home" },
-  { href: "/activity", icon: ActivityIcon, label: "Activity" },
-  { href: "/settle", icon: HandCoinsIcon, label: "Settle Up" },
+  { href: "/", icon: HouseIcon, label: "Home" },
+  { href: "/activity", icon: ReceiptTextIcon, label: "Activity" },
+  { href: "/spending", icon: ChartColumnIcon, label: "Spending" },
+  { href: "/recurring", icon: RepeatIcon, label: "Recurring" },
+  { href: "/settle", icon: HandCoinsIcon, label: "Settle up" },
+  { href: "/group", icon: UsersIcon, label: "Group" },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  groups: UserGroup[];
+  activeGroupId: string | null;
+}
+
+export function Sidebar({ groups, activeGroupId }: SidebarProps) {
   const pathname = usePathname();
   const { currentUser } = useCurrentUser();
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 h-screen sticky top-0 border-r border-border/50 bg-card p-4">
-      <div className="px-2 mb-8">
-        <AppBrand />
-      </div>
+    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-dvh sticky top-0 border-r bg-sidebar p-4">
+      <AppBrand className="px-2 py-1 mb-6" />
+
+      {groups.length > 0 && (
+        <>
+          <GroupSwitcher
+            groups={groups}
+            activeGroupId={activeGroupId}
+            className="mb-2"
+          />
+          <Link
+            href="/expenses"
+            className={buttonVariants({ className: "w-full h-11 mb-6" })}
+          >
+            <PlusIcon className="size-4" />
+            Add expense
+          </Link>
+
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const isActive = isInSection(
+                pathname,
+                // History is opened from Activity
+                item.href === "/activity" ? [item.href, "/history"] : [item.href],
+              );
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={
+                    pathname === item.href ? "page" : isActive || undefined
+                  }
+                  className={cn(
+                    "flex items-center gap-3 h-11 px-3 rounded-[10px] text-base font-medium transition-colors",
+                    isActive
+                      ? "bg-accent text-foreground"
+                      : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                  )}
+                >
+                  <item.icon
+                    className={cn("size-5", isActive && "text-primary")}
+                  />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </>
+      )}
 
       <Link
-        href="/expenses"
-        className={buttonVariants({ className: "w-full mb-6 h-11" })}
+        href="/profile"
+        aria-current={pathname === "/profile" ? "page" : undefined}
+        className="mt-auto flex items-center gap-3 p-2 rounded-[10px] hover:bg-accent transition-colors"
       >
-        <PlusIcon className="size-4" />
-        Add Expense
-      </Link>
-
-      <nav className="flex-1 space-y-1">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              <item.icon className="size-5" />
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <Separator className="my-4" />
-
-      <div className="flex items-center gap-2 px-2">
         <UserAvatar name={currentUser?.name ?? ""} size="sm" />
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-medium truncate">
             {currentUser?.name ?? ""}
-          </p>
-          <p className="text-xs text-muted-foreground truncate">
+          </span>
+          <span className="block text-xs text-muted-foreground truncate">
             {currentUser?.email ?? ""}
-          </p>
-        </div>
-        <LogoutButton
-          className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-          iconClassName="size-4"
-        />
-      </div>
+          </span>
+        </span>
+      </Link>
     </aside>
   );
 }

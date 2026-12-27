@@ -1,16 +1,17 @@
 import type { DbClientOrTransaction } from "@/lib/db/pg";
 import db from "@/lib/db/pg";
+import type { PeriodBalance, SettlementRecord } from "@/types/settlement";
 import {
   expense,
   expenseSplit,
   monthlyPeriods,
+  recurringExpense,
   settlements,
   settlementItems,
 } from "./schemas/expense-schema";
+import type { SpendingRow } from "@/utils/expense/spending";
 import type { InferInsertModel } from "drizzle-orm";
-import { and, desc, eq, sql } from "drizzle-orm";
-import { member } from "./schemas/group-schema";
-import { user } from "./schemas/auth-schema";
+import { and, desc, eq, getTableColumns, isNotNull, isNull, sql } from "drizzle-orm";
 
 type ExpenseInsertSchema = InferInsertModel<typeof expense>;
 type ExpenseSplitInsertSchema = InferInsertModel<typeof expenseSplit>;
@@ -36,115 +37,283 @@ export class ExpenseRepo {
     return newExpenseSplits;
   }
 
-  async getUnsettledPeriods(groupId: string) {
-    return this.db
-      .select({
-        id: monthlyPeriods.id,
-        year: monthlyPeriods.year,
-        month: monthlyPeriods.month,
-        status: monthlyPeriods.status,
-      })
-      .from(monthlyPeriods)
-      .where(
-        and(
-          eq(monthlyPeriods.organizationId, groupId),
-          eq(monthlyPeriods.status, "open"),
-        ),
-      );
+  async hasRecords(groupId: string) {
+    const { rows } = await this.db.execute<{ found: boolean }>(sql`
+      SELECT EXISTS (SELECT 1 FROM ${expense} WHERE organization_id = ${groupId} AND deleted_at IS NULL)
+        OR EXISTS (
+          SELECT 1 FROM ${settlements} s
+          JOIN ${monthlyPeriods} p ON p.id = s.period_id
+          WHERE p.organization_id = ${groupId} AND s.deleted_at IS NULL
+        )
+        OR EXISTS (SELECT 1 FROM ${recurringExpense} WHERE organization_id = ${groupId} AND stopped_at IS NULL) AS found
+    `);
+    return rows[0].found;
   }
 
-  async getTotalPaidPerMember(periodId: string) {
-    return this.db
+  async getExpense(groupId: string, expenseId: string) {
+    const [row] = await this.db
       .select({
-        memberId: expense.paidByUserId,
-        memberName: user.name,
-        totalPaid: sql<string>`COALESCE(SUM(${expense.amount}), 0)`,
+        ...getTableColumns(expense),
+        periodStatus: monthlyPeriods.status,
       })
       .from(expense)
-      .innerJoin(member, eq(member.id, expense.paidByUserId))
-      .innerJoin(user, eq(user.id, member.userId))
-      .where(eq(expense.periodId, periodId))
-      .groupBy(expense.paidByUserId, user.name);
-  }
-
-  async getTotalOwedPerMember(periodId: string) {
-    return this.db
-      .select({
-        memberId: expenseSplit.memberId,
-        memberName: user.name,
-        totalOwed: sql<string>`COALESCE(SUM(${expenseSplit.amount}), 0)`,
-      })
-      .from(expenseSplit)
-      .innerJoin(expense, eq(expense.id, expenseSplit.expenseId))
-      .innerJoin(member, eq(member.id, expenseSplit.memberId))
-      .innerJoin(user, eq(user.id, member.userId))
-      .where(eq(expense.periodId, periodId))
-      .groupBy(expenseSplit.memberId, user.name);
-  }
-
-  async getDebtsPerPairPerPeriod(groupId: string) {
-    return this.db
-      .select({
-        fromMemberId: expenseSplit.memberId,
-        toMemberId: expense.paidByUserId,
-        periodId: expense.periodId,
-        totalAmount: sql<string>`COALESCE(SUM(${expenseSplit.amount}), 0)`,
-      })
-      .from(expenseSplit)
-      .innerJoin(expense, eq(expense.id, expenseSplit.expenseId))
       .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, expense.periodId))
       .where(
         and(
-          eq(monthlyPeriods.organizationId, groupId),
-          eq(monthlyPeriods.status, "open"),
-          sql`${expenseSplit.memberId} != ${expense.paidByUserId}`,
+          eq(expense.id, expenseId),
+          eq(expense.organizationId, groupId),
+          isNull(expense.deletedAt),
         ),
-      )
-      .groupBy(expenseSplit.memberId, expense.paidByUserId, expense.periodId);
+      );
+    return row;
   }
 
-  async getSettledAmountsPerPairPerPeriod(groupId: string) {
-    return this.db
-      .select({
-        fromMemberId: settlementItems.fromMemberId,
-        toMemberId: settlementItems.toMemberId,
-        periodId: settlements.periodId,
-        settledAmount:
-          sql<string>`COALESCE(SUM(${settlementItems.amount}), 0)`,
-      })
-      .from(settlementItems)
-      .innerJoin(settlements, eq(settlements.id, settlementItems.settlementId))
-      .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, settlements.periodId))
+  async lockExpense(groupId: string, expenseId: string) {
+    const [row] = await this.db
+      .select()
+      .from(expense)
       .where(
         and(
-          eq(monthlyPeriods.organizationId, groupId),
-          eq(monthlyPeriods.status, "open"),
+          eq(expense.id, expenseId),
+          eq(expense.organizationId, groupId),
+          isNull(expense.deletedAt),
         ),
       )
-      .groupBy(
-        settlementItems.fromMemberId,
-        settlementItems.toMemberId,
-        settlements.periodId,
+      .for("update");
+    return row;
+  }
+
+  async getSplits(expenseId: string) {
+    return this.db
+      .select()
+      .from(expenseSplit)
+      .where(eq(expenseSplit.expenseId, expenseId));
+  }
+
+  async listExpenses(groupId: string) {
+    return this.db
+      .select()
+      .from(expense)
+      .where(
+        and(eq(expense.organizationId, groupId), isNull(expense.deletedAt)),
+      )
+      .orderBy(expense.expenseDate, expense.createdAt);
+  }
+
+  /** The splits of every expense in the group. */
+  async listSplits(groupId: string) {
+    return this.db
+      .select(getTableColumns(expenseSplit))
+      .from(expenseSplit)
+      .innerJoin(expense, eq(expense.id, expenseSplit.expenseId))
+      .where(
+        and(eq(expense.organizationId, groupId), isNull(expense.deletedAt)),
       );
   }
 
-  async getSettlementHistory(groupId: string) {
-    return this.db
+  /** The last exchange rate used for each currency. */
+  async getLastRates(groupId: string): Promise<Record<string, number>> {
+    const rows = await this.db
+      .selectDistinctOn([expense.originalCurrency], {
+        currency: expense.originalCurrency,
+        rate: expense.exchangeRate,
+      })
+      .from(expense)
+      .where(
+        and(
+          eq(expense.organizationId, groupId),
+          isNull(expense.deletedAt),
+          isNotNull(expense.originalCurrency),
+        ),
+      )
+      .orderBy(expense.originalCurrency, desc(expense.createdAt));
+    return Object.fromEntries(
+      rows.map((r) => [r.currency, Number(r.rate)]),
+    );
+  }
+
+  async update(expenseId: string, values: Partial<ExpenseInsertSchema>) {
+    await this.db.update(expense).set(values).where(eq(expense.id, expenseId));
+  }
+
+  async softDelete(expenseId: string) {
+    await this.db
+      .update(expense)
+      .set({ deletedAt: new Date() })
+      .where(eq(expense.id, expenseId));
+  }
+
+  async deleteSplits(expenseId: string) {
+    await this.db
+      .delete(expenseSplit)
+      .where(eq(expenseSplit.expenseId, expenseId));
+  }
+
+  /** What the group spent per month and category, over all time. */
+  async getSpendingRows(
+    groupId: string,
+    memberId: string,
+  ): Promise<SpendingRow[]> {
+    const { rows } = await this.db.execute<{
+      month: string;
+      category: SpendingRow["category"];
+      total: string;
+      mine: string;
+    }>(sql`
+      SELECT to_char(e.expense_date, 'YYYY-MM') AS month, e.category,
+        SUM(e.amount) AS total, COALESCE(SUM(s.amount), 0) AS mine
+      FROM ${expense} e
+      LEFT JOIN ${expenseSplit} s
+        ON s.expense_id = e.id AND s.member_id = ${memberId}
+      WHERE e.organization_id = ${groupId} AND e.deleted_at IS NULL
+      GROUP BY 1, 2
+    `);
+    return rows.map((r) => ({
+      ...r,
+      total: Number(r.total),
+      mine: Number(r.mine),
+    }));
+  }
+
+  /** What each member is up or down in every open period of the group. */
+  async getMemberBalances(groupId: string): Promise<PeriodBalance[]> {
+    const { rows } = await this.db.execute<{
+      period_id: string;
+      member_id: string;
+      expenses: string;
+      settled: string;
+    }>(sql`
+      WITH p AS (
+        SELECT id FROM ${monthlyPeriods}
+        WHERE organization_id = ${groupId} AND status = 'open'
+      )
+      SELECT period_id, member_id, SUM(expenses) AS expenses, SUM(settled) AS settled
+      FROM (
+        SELECT e.period_id, e.paid_by_user_id AS member_id, e.amount AS expenses, 0 AS settled
+        FROM ${expense} e JOIN p ON p.id = e.period_id
+        WHERE e.deleted_at IS NULL
+        UNION ALL
+        SELECT e.period_id, s.member_id, -s.amount, 0
+        FROM ${expenseSplit} s
+        JOIN ${expense} e ON e.id = s.expense_id
+        JOIN p ON p.id = e.period_id
+        WHERE e.deleted_at IS NULL
+        UNION ALL
+        SELECT st.period_id, i.from_member_id, 0, i.amount
+        FROM ${settlementItems} i
+        JOIN ${settlements} st ON st.id = i.settlement_id
+        JOIN p ON p.id = st.period_id
+        WHERE st.deleted_at IS NULL
+        UNION ALL
+        SELECT st.period_id, i.to_member_id, 0, -i.amount
+        FROM ${settlementItems} i
+        JOIN ${settlements} st ON st.id = i.settlement_id
+        JOIN p ON p.id = st.period_id
+        WHERE st.deleted_at IS NULL
+      ) entries
+      GROUP BY period_id, member_id
+    `);
+
+    return rows.map((r) => ({
+      periodId: r.period_id,
+      memberId: r.member_id,
+      expenses: Number(r.expenses),
+      settled: Number(r.settled),
+    }));
+  }
+
+  async getSettlementHistory(
+    groupId: string,
+    /** Only what this member still has to confirm. */
+    receiverId?: string,
+  ): Promise<SettlementRecord[]> {
+    const rows = await this.db
       .select({
         id: settlementItems.id,
+        settlementId: settlementItems.settlementId,
+        periodStatus: monthlyPeriods.status,
         fromMemberId: settlementItems.fromMemberId,
         toMemberId: settlementItems.toMemberId,
         amount: settlementItems.amount,
         periodId: settlements.periodId,
         periodYear: monthlyPeriods.year,
         periodMonth: monthlyPeriods.month,
+        note: settlements.note,
+        settledOn: settlements.settledOn,
+        confirmedAt: settlements.confirmedAt,
         createdAt: settlements.createdAt,
       })
       .from(settlementItems)
       .innerJoin(settlements, eq(settlements.id, settlementItems.settlementId))
       .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, settlements.periodId))
-      .where(eq(monthlyPeriods.organizationId, groupId))
+      .where(
+        and(
+          eq(monthlyPeriods.organizationId, groupId),
+          isNull(settlements.deletedAt),
+          ...(receiverId
+            ? [
+                eq(settlementItems.toMemberId, receiverId),
+                isNull(settlements.confirmedAt),
+                eq(monthlyPeriods.status, "open"),
+              ]
+            : []),
+        ),
+      )
       .orderBy(desc(settlements.createdAt));
+
+    return rows.map(({ confirmedAt, ...row }) => ({
+      ...row,
+      amount: Number(row.amount),
+      isConfirmed: confirmedAt !== null,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  /** Returns false if it was already confirmed or is gone. */
+  async confirmSettlement(settlementId: string) {
+    const confirmed = await this.db
+      .update(settlements)
+      .set({ confirmedAt: new Date() })
+      .where(
+        and(
+          eq(settlements.id, settlementId),
+          isNull(settlements.deletedAt),
+          isNull(settlements.confirmedAt),
+        ),
+      )
+      .returning({ id: settlements.id });
+    return confirmed.length > 0;
+  }
+
+  async getSettlementItems(groupId: string, settlementId: string) {
+    return this.db
+      .select({
+        ...getTableColumns(settlementItems),
+        periodId: settlements.periodId,
+        confirmedAt: settlements.confirmedAt,
+      })
+      .from(settlementItems)
+      .innerJoin(settlements, eq(settlements.id, settlementItems.settlementId))
+      .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, settlements.periodId))
+      .where(
+        and(
+          eq(settlements.id, settlementId),
+          isNull(settlements.deletedAt),
+          eq(monthlyPeriods.organizationId, groupId),
+        ),
+      );
+  }
+
+  /** Returns false if it was already gone. */
+  async softDeleteSettlement(settlementId: string) {
+    const deleted = await this.db
+      .update(settlements)
+      .set({ deletedAt: new Date() })
+      .where(
+        and(eq(settlements.id, settlementId), isNull(settlements.deletedAt)),
+      )
+      .returning({ id: settlements.id });
+    return deleted.length > 0;
   }
 
   async createSettlement(
@@ -154,13 +323,22 @@ export class ExpenseRepo {
       toMemberId: string;
       amount: string;
     }>,
+    details: {
+      note?: string;
+      settledOn: string;
+      createdAt: Date;
+      isConfirmed: boolean;
+    },
   ) {
     const [settlement] = await this.db
       .insert(settlements)
       .values({
         id: crypto.randomUUID(),
         periodId,
-        createdAt: new Date(),
+        note: details.note || null,
+        settledOn: details.settledOn,
+        confirmedAt: details.isConfirmed ? details.createdAt : null,
+        createdAt: details.createdAt,
       })
       .returning();
 
@@ -175,50 +353,6 @@ export class ExpenseRepo {
     }
 
     return settlement;
-  }
-
-  async getExpenseDetails(expenseId: string) {
-    const [row] = await this.db
-      .select({
-        id: expense.id,
-        title: expense.title,
-        note: expense.note,
-        amount: expense.amount,
-        splitType: expense.splitType,
-        organizationId: expense.organizationId,
-        createdAt: expense.createdAt,
-        expenseDate: expense.expenseDate,
-        paidByMemberId: expense.paidByUserId,
-        paidByName: user.name,
-        periodId: expense.periodId,
-        periodYear: monthlyPeriods.year,
-        periodMonth: monthlyPeriods.month,
-        periodStatus: monthlyPeriods.status,
-      })
-      .from(expense)
-      .innerJoin(member, eq(member.id, expense.paidByUserId))
-      .innerJoin(user, eq(user.id, member.userId))
-      .innerJoin(monthlyPeriods, eq(monthlyPeriods.id, expense.periodId))
-      .where(eq(expense.id, expenseId));
-
-    return row ?? null;
-  }
-
-  async getExpenseSplits(expenseId: string) {
-    return this.db
-      .select({
-        memberId: expenseSplit.memberId,
-        memberName: user.name,
-        amount: expenseSplit.amount,
-      })
-      .from(expenseSplit)
-      .innerJoin(member, eq(member.id, expenseSplit.memberId))
-      .innerJoin(user, eq(user.id, member.userId))
-      .where(eq(expenseSplit.expenseId, expenseId));
-  }
-
-  async deleteExpense(expenseId: string) {
-    await this.db.delete(expense).where(eq(expense.id, expenseId));
   }
 }
 

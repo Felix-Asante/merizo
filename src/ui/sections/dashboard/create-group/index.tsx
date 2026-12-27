@@ -1,40 +1,33 @@
 "use client";
-"use memo";
 import { setActiveGroupClient } from "@/services/groups/groups-service-client";
+import { inviteMembers } from "@/services/groups/invite-actions";
 import { createGroup } from "@/services/groups/groups-service-server";
 import { Form } from "@/ui/base/form";
 import { generateRandomString, slugify } from "@/utils";
-import { generateGroupCode } from "@/utils/group/code-generator";
 import {
-  createGroupSchema,
+  createGroupFormSchema,
   type CreateGroupFormValues,
 } from "@/validation/group-validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { GroupDetailsSection } from "./group-details-section";
-import { GroupNavbar } from "./group-navbar";
+import { BillIllustration } from "@/ui/shared/bill-illustration";
+import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
 import { InviteMembersSection } from "./invite-members-section";
 import { CreateGroupSubmitButton } from "./submit-button";
 import { Logger } from "@/lib/logger";
 
 const logger = new Logger("CreateGroupPage");
 
-export function CreateGroup() {
+export function CreateGroup({ userName }: { userName: string }) {
   const router = useRouter();
   const [isSuccess, setIsSuccess] = useState(false);
-  const [groupCode, setGroupCode] = useState("");
-
-  useEffect(() => {
-    setGroupCode(generateGroupCode());
-  }, []);
-
   const form = useForm<CreateGroupFormValues>({
-    resolver: zodResolver(createGroupSchema),
+    resolver: zodResolver(createGroupFormSchema),
     mode: "onChange",
     defaultValues: {
       name: "",
@@ -49,29 +42,31 @@ export function CreateGroup() {
   });
 
   const handleSubmit = async (data: CreateGroupFormValues) => {
-    const code = groupCode || generateGroupCode();
     const slug =
       `${slugify(data.name)}-${generateRandomString(4)}`.toLowerCase();
     const payload = {
       name: data.name,
       slug: slug,
-      inviteCode: code,
       currency: data.currency,
       type: data.type,
     };
     try {
       const result = await createGroupMutation.mutateAsync(payload);
       if (result.error || !result.success) {
-        toast.error("Failed to create group. Please try again.");
-        logger.error("Failed to create group", result.error as Error, {
-          payload,
-        });
+        toast.error(result.error);
         return;
       }
       setIsSuccess(true);
-      toast.success("Group created successfully!");
+      toast.success("Group created");
       if (result.data) {
         await setActiveGroupClient(result.data.id);
+        if (data.memberEmails.length > 0) {
+          const invites = await inviteMembers(
+            result.data.id,
+            data.memberEmails,
+          );
+          if (invites.error) toast.error(invites.error);
+        }
       }
       form.reset();
       setTimeout(() => {
@@ -83,25 +78,33 @@ export function CreateGroup() {
     }
   };
 
+  const name = form.watch("name").trim();
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-      className="max-w-2xl mx-auto"
-    >
-      <GroupNavbar />
+    <div className="max-w-3xl mx-auto">
+      <PageNavbar title="Create a group" hasBack />
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-          <GroupDetailsSection />
-          <InviteMembersSection groupCode={groupCode} />
-          <CreateGroupSubmitButton
-            isLoading={createGroupMutation.isPending}
-            isSuccess={isSuccess}
-          />
+        <form
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="grid grid-cols-1 gap-8 items-start lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8"
+        >
+          <div className="space-y-8">
+            <GroupDetailsSection />
+            <InviteMembersSection />
+            <CreateGroupSubmitButton isSuccess={isSuccess} />
+          </div>
+          <aside className="hidden lg:block rounded-2xl bg-night overflow-hidden pt-8 text-center">
+            <p className="px-6 font-display text-2xl font-medium break-words">
+              {name || "Your new group"}
+            </p>
+            <p className="mt-2 px-6 text-sm text-foreground/75">
+              The bill splits as people join
+            </p>
+            <BillIllustration people={[userName]} className="w-full mt-6" />
+          </aside>
         </form>
       </Form>
-    </motion.div>
+    </div>
   );
 }

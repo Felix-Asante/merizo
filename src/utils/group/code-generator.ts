@@ -1,9 +1,7 @@
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export function generateGroupCode(length = 7): string {
-  let code = "";
-  for (let i = 0; i < length; i++) {
-    code += CHARS[Math.floor(Math.random() * CHARS.length)];
-  }
-  return code;
+  // Math.random could be predicted, and the code lets people ask to join
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  return Array.from(bytes, (byte) => CHARS[byte % CHARS.length]).join("");
 }

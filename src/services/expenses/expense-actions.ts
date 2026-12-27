@@ -1,254 +1,150 @@
 "use server";
+
 import { withAuthenticatedUser } from "@/lib/auth/server";
-import { ExpenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
-import { GroupRepo } from "@/lib/db/pg/drizzle/group-repo";
-import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
-import { UsersRepo } from "@/lib/db/pg/drizzle/users-repo";
-import type { CreateExpenseBody, ExpenseDetails } from "@/types/expenses";
-import type { SettlementPageData } from "@/types/settlement";
-import { canDeleteExpense } from "@/utils/permissions";
-import { buildSettlementPageData } from "@/utils/expense/calculate-settlement-suggestion";
+import type { DbClientOrTransaction } from "@/lib/db/pg";
 import {
-  calculateSplits,
-  normalizeSplitsToTotal,
-} from "@/utils/expense/split-calculator";
+  ActivityLogRepo,
+  activityLogRepo,
+} from "@/lib/db/pg/drizzle/activity-log-repo";
+import { ExpenseRepo, expenseRepo } from "@/lib/db/pg/drizzle/expense-repo";
+import { GroupRepo, groupRepo } from "@/lib/db/pg/drizzle/group-repo";
+import { recurringRepo } from "@/lib/db/pg/drizzle/recurring-repo";
+import { withTransaction } from "@/lib/db/pg/drizzle/transaction";
+import { Logger } from "@/lib/logger";
+import { checkLimit } from "@/services/auth/rate-limit";
+import type {
+  ExpenseBody,
+  ExpenseDetails,
+  ExpenseFormData,
+} from "@/types/expenses";
+import type { SettlementPageData } from "@/types/settlement";
+import { getUserErrorMessage, UserError } from "@/utils/errors/user-error";
+import { diffExpense } from "@/utils/expense/diff-expense";
+import { expenseSchema } from "@/validation/expense-validation";
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
+import {
+  assertGroupMembers,
+  assertOpenPeriod,
+  canManageExpense,
+} from "./guards";
+import { addDueExpenses, startRepeating } from "./recurring";
+import { prepareExpense, saveNewExpense, toDateString } from "./save-expense";
+import { isGroupAdmin } from "@/utils/group/permissions";
 
-export async function createExpense(createExpenseBody: CreateExpenseBody) {
-  try {
-    const results = await withAuthenticatedUser(async (user) => {
-      return withTransaction(async (tx) => {
-        const expenseRepo = new ExpenseRepo(tx);
-        const groupRepo = new GroupRepo(tx);
-        const usersRepo = new UsersRepo(tx);
+const logger = new Logger("ExpenseActions");
 
-        if (createExpenseBody.amount <= 0) {
-          throw new Error("Amount must be greater than 0");
-        }
-        if (createExpenseBody.participantIds.length === 0) {
-          throw new Error("At least one participant is required");
-        }
-
-        const group = await groupRepo.getById(createExpenseBody.groupId);
-        if (!group) throw new Error("Group not found");
-
-        const currentUserMember = await usersRepo.getMemberByUserId(user.id);
-        if (!currentUserMember) {
-          throw new Error("Forbidden: You are not a member of this group");
-        }
-        const isMember = await groupRepo.isMember(
-          createExpenseBody.groupId,
-          currentUserMember.id,
-        );
-        if (!isMember)
-          throw new Error("Forbidden: You are not a member of this group");
-
-        const isPaidUserAMember = await groupRepo.isMember(
-          createExpenseBody.groupId,
-          createExpenseBody.paidById,
-        );
-        if (!isPaidUserAMember)
-          throw new Error(
-            "Forbidden: The paid by user is not a member of this group",
-          );
-
-        const expenseDate = new Date(createExpenseBody.date);
-
-        const groupMonthlyPeriod = await groupRepo.getOrCreateMonthlyPeriod(
-          group.id,
-          expenseDate.getFullYear(),
-          expenseDate.getMonth(),
-        );
-
-        if (groupMonthlyPeriod.status === "finalized") {
-          throw new Error("Month already closed");
-        }
-
-        const newExpenseBody = {
-          id: crypto.randomUUID(),
-          title: createExpenseBody.title,
-          organizationId: group.id,
-          paidByUserId: createExpenseBody.paidById,
-          amount: createExpenseBody.amount.toString(),
-          expenseDate: expenseDate,
-          periodId: groupMonthlyPeriod.id,
-          note: createExpenseBody.note,
-          splitType: createExpenseBody.splitMethod,
-          createdAt: new Date(),
-        };
-
-        const splits = calculateSplits(
-          createExpenseBody.amount,
-          createExpenseBody.participantIds,
-          createExpenseBody.splitMethod,
-          createExpenseBody.customSplits,
-        );
-        const normalizedSplits = normalizeSplitsToTotal(
-          splits,
-          createExpenseBody.amount,
-        );
-        const newExpense = await expenseRepo.create(newExpenseBody);
-        const expenseSplits = normalizedSplits.map((split) => ({
-          id: crypto.randomUUID(),
-          expenseId: newExpense.id,
-          memberId: split.memberId,
-          amount: split.amount.toString(),
-        }));
-        await expenseRepo.createExpenseSplits(expenseSplits);
-        return newExpense;
-      });
-    });
-    return { error: null, data: results };
-  } catch (error) {
-    console.log(error);
-    return {
-      error: new Error("something went wrong. Please try again."),
-      data: null,
-    };
+async function lockOwnExpense(
+  tx: DbClientOrTransaction,
+  groupId: string,
+  expenseId: string,
+  userId: string,
+) {
+  const groupRepo = new GroupRepo(tx);
+  const me = await assertGroupMembers(groupRepo, groupId, userId);
+  const expense = await new ExpenseRepo(tx).lockExpense(groupId, expenseId);
+  if (!expense) throw new UserError("This expense was deleted.");
+  const { allowed } = await canManageExpense(
+    new ActivityLogRepo(tx),
+    await groupRepo.getGroupMembers(groupId),
+    expense,
+    me,
+  );
+  if (!allowed) {
+    throw new UserError("Only the person who added this expense can change it.");
   }
+  return expense;
 }
 
-export async function getSettlementSuggestions(
+export async function createExpense(
   groupId: string,
-): Promise<{ error: Error | null; data: SettlementPageData | null }> {
+  values: ExpenseBody,
+): Promise<{ error: string | null }> {
   try {
-    const data = await withAuthenticatedUser(async (user) => {
-      return withTransaction(async (tx) => {
-        const expenseRepo = new ExpenseRepo(tx);
-        const groupRepo = new GroupRepo(tx);
-
-        const activeMember = await groupRepo.getActiveMember(groupId, user.id);
-        if (!activeMember) {
-          throw new Error("You are not a member of this group");
-        }
-
-        const [groupMembers, periods, rawDebts, rawSettled, rawHistory] =
-          await Promise.all([
-            groupRepo.getGroupMembers(groupId),
-            expenseRepo.getUnsettledPeriods(groupId),
-            expenseRepo.getDebtsPerPairPerPeriod(groupId),
-            expenseRepo.getSettledAmountsPerPairPerPeriod(groupId),
-            expenseRepo.getSettlementHistory(groupId),
-          ]);
-
-        return buildSettlementPageData({
-          currentUserMemberId: activeMember.id,
-          members: groupMembers.map((m) => ({ id: m.id, name: m.name })),
-          periods,
-          rawDebts,
-          rawSettled,
-          rawHistory,
+    await withAuthenticatedUser(async (user) => {
+      const { repeat, ...body } = expenseSchema.parse(values);
+      await checkLimit("create-expense", user.id);
+      await withTransaction(async (tx) => {
+        const recurringId = repeat
+          ? await startRepeating(tx, groupId, user.id, body, repeat)
+          : null;
+        await saveNewExpense(tx, groupId, user.id, body, recurringId, {
+          repeat: repeat ?? undefined,
         });
       });
     });
-
-    return { error: null, data };
-  } catch (error) {
-    console.error("[getSettlementSuggestions]", error);
-    return {
-      error: new Error("something went wrong. Please try again."),
-      data: null,
-    };
-  }
-}
-
-export async function recordSettlement(body: {
-  groupId: string;
-  periodId: string;
-  fromMemberId: string;
-  toMemberId: string;
-  amount: number;
-  note?: string;
-}): Promise<{ error: Error | null }> {
-  try {
-    await withAuthenticatedUser(async (user) => {
-      return withTransaction(async (tx) => {
-        const expenseRepo = new ExpenseRepo(tx);
-        const groupRepo = new GroupRepo(tx);
-
-        const activeMember = await groupRepo.getActiveMember(
-          body.groupId,
-          user.id,
-        );
-        if (!activeMember) {
-          throw new Error("You are not a member of this group");
-        }
-
-        if (body.periodId === "open") {
-          await distributeSettlementAcrossPeriods(expenseRepo, body);
-        } else {
-          await expenseRepo.createSettlement(body.periodId, [
-            {
-              fromMemberId: body.fromMemberId,
-              toMemberId: body.toMemberId,
-              amount: body.amount.toString(),
-            },
-          ]);
-        }
-      });
-    });
-
-    revalidatePath("/settle");
+    revalidatePath("/", "layout");
     return { error: null };
   } catch (error) {
-    console.error("[recordSettlement]", error);
-    return {
-      error: new Error("something went wrong. Please try again."),
-    };
+    logger.error("Failed to create expense", error as Error);
+    return { error: getUserErrorMessage(error) };
   }
 }
 
-export async function getExpenseDetails(
+export async function updateExpense(
   groupId: string,
   expenseId: string,
-): Promise<{ error: string | null; data: ExpenseDetails | null }> {
+  values: ExpenseBody,
+): Promise<{ error: string | null }> {
   try {
-    const data = await withAuthenticatedUser(async (user) => {
-      return withTransaction(async (tx) => {
+    await withAuthenticatedUser((user) =>
+      withTransaction(async (tx) => {
         const expenseRepo = new ExpenseRepo(tx);
         const groupRepo = new GroupRepo(tx);
 
-        const activeMember = await groupRepo.getActiveMember(groupId, user.id);
-        if (!activeMember)
-          throw new Error("You are not a member of this group");
+        const before = await lockOwnExpense(tx, groupId, expenseId, user.id);
+        await assertOpenPeriod(groupRepo, groupId, before.periodId);
+        const beforeSplits = await expenseRepo.getSplits(expenseId);
 
-        const row = await expenseRepo.getExpenseDetails(expenseId);
-        if (!row || row.organizationId !== groupId) return null;
+        const { me, body, amount, row, splits, splitRows } = await prepareExpense(
+          groupRepo,
+          groupId,
+          user.id,
+          values,
+          [before.paidByUserId, ...beforeSplits.map((s) => s.memberId)],
+        );
 
-        const splits = await expenseRepo.getExpenseSplits(expenseId);
+        const changes = diffExpense(
+          {
+            title: before.title,
+            amount: Number(before.amount),
+            date: toDateString(before.expenseDate),
+            note: before.note,
+            category: before.category,
+            paidById: before.paidByUserId,
+            splits: beforeSplits.map((s) => ({
+              memberId: s.memberId,
+              amount: Number(s.amount),
+            })),
+          },
+          {
+            title: body.title,
+            amount,
+            date: body.date,
+            note: row.note,
+            category: row.category,
+            paidById: body.paidById,
+            splits,
+          },
+        );
 
-        return {
-          id: row.id,
-          title: row.title,
-          note: row.note,
-          amount: Number(row.amount),
-          splitType: row.splitType,
-          organizationId: row.organizationId,
-          createdAt: row.createdAt.toISOString(),
-          expenseDate: row.expenseDate.toISOString(),
-          paidByMemberId: row.paidByMemberId,
-          paidByName: row.paidByName,
-          periodId: row.periodId,
-          periodYear: row.periodYear,
-          periodMonth: row.periodMonth,
-          periodStatus: row.periodStatus,
-          participants: splits.map((s) => ({
-            memberId: s.memberId,
-            name: s.memberName,
-            amount: Number(s.amount),
-          })),
-          canDelete: canDeleteExpense(
-            row.paidByMemberId,
-            activeMember.id,
-            row.periodStatus,
-          ),
-        } satisfies ExpenseDetails;
-      });
-    });
-    return { error: null, data: data ?? null };
+        await expenseRepo.update(expenseId, row);
+        await expenseRepo.deleteSplits(expenseId);
+        await expenseRepo.createExpenseSplits(splitRows(expenseId));
+        if (changes.length > 0) {
+          await new ActivityLogRepo(tx).add(groupId, me.id, {
+            action: "expense_edited",
+            expenseId,
+            data: { title: before.title, changes },
+          });
+        }
+      }),
+    );
+    revalidatePath("/", "layout");
+    return { error: null };
   } catch (error) {
-    console.error("[getExpenseDetails]", error);
-    return { error: "Failed to load expense details", data: null };
+    logger.error("Failed to update expense", error as Error);
+    return { error: getUserErrorMessage(error) };
   }
 }
 
@@ -257,129 +153,224 @@ export async function deleteExpense(
   expenseId: string,
 ): Promise<{ error: string | null }> {
   try {
-    await withAuthenticatedUser(async (user) => {
-      return withTransaction(async (tx) => {
+    await withAuthenticatedUser((user) =>
+      withTransaction(async (tx) => {
         const expenseRepo = new ExpenseRepo(tx);
         const groupRepo = new GroupRepo(tx);
 
-        const activeMember = await groupRepo.getActiveMember(groupId, user.id);
-        if (!activeMember)
-          throw new Error("You are not a member of this group");
+        const me = await assertGroupMembers(groupRepo, groupId, user.id);
+        const expense = await lockOwnExpense(tx, groupId, expenseId, user.id);
+        await assertOpenPeriod(groupRepo, groupId, expense.periodId);
 
-        const row = await expenseRepo.getExpenseDetails(expenseId);
-        if (!row || row.organizationId !== groupId) {
-          throw new Error("Expense not found");
-        }
-
-        if (
-          !canDeleteExpense(
-            row.paidByMemberId,
-            activeMember.id,
-            row.periodStatus,
-          )
-        ) {
-          throw new Error("You do not have permission to delete this expense");
-        }
-
-        await expenseRepo.deleteExpense(expenseId);
-      });
-    });
-
-    revalidatePath("/activity");
-    revalidatePath("/");
-    revalidatePath("/settle");
+        await expenseRepo.softDelete(expenseId);
+        await new ActivityLogRepo(tx).add(groupId, me.id, {
+          action: "expense_deleted",
+          expenseId,
+          data: { title: expense.title, amount: Number(expense.amount) },
+        });
+      }),
+    );
+    revalidatePath("/", "layout");
     return { error: null };
   } catch (error) {
-    console.error("[deleteExpense]", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to delete expense";
-    return { error: message };
+    logger.error("Failed to delete expense", error as Error);
+    return { error: getUserErrorMessage(error) };
   }
 }
 
-async function distributeSettlementAcrossPeriods(
-  expenseRepo: ExpenseRepo,
-  body: {
-    groupId: string;
-    fromMemberId: string;
-    toMemberId: string;
-    amount: number;
-  },
-) {
-  const [rawDebts, rawSettled, periods] = await Promise.all([
-    expenseRepo.getDebtsPerPairPerPeriod(body.groupId),
-    expenseRepo.getSettledAmountsPerPairPerPeriod(body.groupId),
-    expenseRepo.getUnsettledPeriods(body.groupId),
-  ]);
+/** Null when the expense doesn't exist in this group. */
+export async function getExpenseDetails(
+  groupId: string,
+  expenseId: string,
+): Promise<ExpenseDetails | null> {
+  return withAuthenticatedUser(async (user) => {
+    const me = await assertGroupMembers(groupRepo, groupId, user.id);
+    const expense = await expenseRepo.getExpense(groupId, expenseId);
+    if (!expense) return null;
 
-  const settledMap = new Map<string, number>();
-  for (const s of rawSettled) {
-    const key = `${s.fromMemberId}-${s.toMemberId}-${s.periodId}`;
-    settledMap.set(key, (settledMap.get(key) ?? 0) + Number(s.settledAmount));
-  }
-
-  const pairDebts = rawDebts
-    .filter(
-      (d) =>
-        d.fromMemberId === body.fromMemberId &&
-        d.toMemberId === body.toMemberId,
-    )
-    .map((d) => {
-      const key = `${d.fromMemberId}-${d.toMemberId}-${d.periodId}`;
-      const alreadySettled = settledMap.get(key) ?? 0;
-      const total = Number(d.totalAmount);
-      const outstanding =
-        Math.round(Math.max(0, total - alreadySettled) * 100) / 100;
-      return {
-        periodId: d.periodId,
-        outstanding,
-      };
-    })
-    .filter((d) => d.outstanding > 0.01);
-
-  const periodMap = new Map(periods.map((p) => [p.id, p]));
-  pairDebts.sort((a, b) => {
-    const pa = periodMap.get(a.periodId);
-    const pb = periodMap.get(b.periodId);
-    if (!pa || !pb) return 0;
-    if (pa.year !== pb.year) return pa.year - pb.year;
-    return pa.month - pb.month;
-  });
-
-  // Batch amounts by period so one payment produces one settlement per period
-  const amountByPeriod = new Map<string, number>();
-  let remaining = Math.round(body.amount * 100) / 100;
-
-  for (const debt of pairDebts) {
-    if (remaining <= 0.01) break;
-    const settleAmount =
-      Math.round(Math.min(remaining, debt.outstanding) * 100) / 100;
-    if (settleAmount < 0.01) continue;
-    amountByPeriod.set(
-      debt.periodId,
-      (amountByPeriod.get(debt.periodId) ?? 0) + settleAmount,
-    );
-    remaining = Math.round((remaining - settleAmount) * 100) / 100;
-  }
-
-  // If there's leftover (e.g. overpayment or single period with debt < payment), add to first period
-  if (remaining > 0.01 && pairDebts.length > 0) {
-    const firstPeriodId = pairDebts[0].periodId;
-    amountByPeriod.set(
-      firstPeriodId,
-      (amountByPeriod.get(firstPeriodId) ?? 0) + remaining,
-    );
-  }
-
-  const item = {
-    fromMemberId: body.fromMemberId,
-    toMemberId: body.toMemberId,
-  };
-  for (const [periodId, totalAmount] of amountByPeriod) {
-    const amount = Math.round(totalAmount * 100) / 100;
-    if (amount < 0.01) continue;
-    await expenseRepo.createSettlement(periodId, [
-      { ...item, amount: amount.toFixed(2) },
+    const [splits, members, group, history, recurring] = await Promise.all([
+      expenseRepo.getSplits(expenseId),
+      groupRepo.getGroupMembers(groupId),
+      groupRepo.getById(groupId),
+      activityLogRepo.listForExpense(groupId, expenseId),
+      expense.recurringExpenseId ? recurringRepo.list(groupId) : [],
     ]);
+    const repeats = recurring.find((r) => r.id === expense.recurringExpenseId);
+    const { creatorId, allowed } = await canManageExpense(
+      activityLogRepo,
+      members,
+      expense,
+      me,
+    );
+
+    return {
+      id: expense.id,
+      title: expense.title,
+      note: expense.note,
+      category: expense.category,
+      amount: Number(expense.amount),
+      date: toDateString(expense.expenseDate),
+      paidById: expense.paidByUserId,
+      splits: splits.map((s) => ({
+        memberId: s.memberId,
+        amount: Number(s.amount),
+      })),
+      original: expense.originalCurrency
+        ? {
+            amount: Number(expense.originalAmount),
+            currency: expense.originalCurrency,
+            rate: Number(expense.exchangeRate),
+          }
+        : null,
+      isClosed: expense.periodStatus === "finalized",
+      canManage: allowed,
+      addedById: creatorId,
+      currency: group.currency,
+      repeats: repeats
+        ? {
+            frequency: repeats.frequency,
+            nextDate: repeats.nextDate,
+            isPaused: !!repeats.pausedAt,
+          }
+        : null,
+      currentMemberId: me.id,
+      members: members.map((m) => ({ id: m.id, name: m.name })),
+      history,
+    };
+  });
+}
+
+/** Data for the add form, or the edit form when an expense is given. */
+export async function getExpenseFormData(
+  groupId: string,
+  expenseId?: string,
+): Promise<ExpenseFormData | null> {
+  return withAuthenticatedUser(async (user) => {
+    const me = await assertGroupMembers(groupRepo, groupId, user.id);
+    const [allMembers, rates] = await Promise.all([
+      groupRepo.getGroupMembers(groupId),
+      expenseRepo.getLastRates(groupId),
+    ]);
+    const pick = (keep: (id: string) => boolean) =>
+      allMembers
+        .filter((m) => !m.leftAt || keep(m.id))
+        .map((m) => ({ id: m.id, userId: m.userId, name: m.name }));
+
+    if (!expenseId) {
+      return {
+        groupId,
+        currentMemberId: me.id,
+        members: pick(() => false),
+        rates,
+        expense: null,
+      };
+    }
+
+    const expense = await expenseRepo.getExpense(groupId, expenseId);
+    if (!expense || expense.periodStatus === "finalized") return null;
+    const { allowed } = await canManageExpense(
+      activityLogRepo,
+      allMembers,
+      expense,
+      me,
+    );
+    if (!allowed) return null;
+    const splits = await expenseRepo.getSplits(expenseId);
+
+    const hasPercentages = splits.every((s) => s.percentage !== null);
+    // Percentages weren't always stored, so older splits open as exact amounts
+    const splitMethod =
+      expense.splitType === "equal"
+        ? "equal"
+        : expense.splitType === "percentage" && hasPercentages
+          ? "percentage"
+          : expense.splitType === "shares"
+            ? "shares"
+            : "exact";
+
+    return {
+      groupId,
+      currentMemberId: me.id,
+      members: pick(
+        (id) =>
+          id === expense.paidByUserId || splits.some((s) => s.memberId === id),
+      ),
+      rates,
+      expense: {
+        id: expense.id,
+        values: {
+          title: expense.title,
+          amount: Number(expense.originalAmount ?? expense.amount),
+          currency: expense.originalCurrency,
+          exchangeRate: expense.exchangeRate
+            ? Number(expense.exchangeRate)
+            : null,
+          date: toDateString(expense.expenseDate),
+          note: expense.note ?? "",
+          category: expense.category ?? undefined,
+          paidById: expense.paidByUserId,
+          participantIds: splits.map((s) => s.memberId),
+          splitMethod,
+          customSplits:
+            splitMethod === "equal"
+              ? {}
+              : Object.fromEntries(
+                  splits.map((s) => [
+                    s.memberId,
+                    Number(
+                      splitMethod === "percentage"
+                        ? s.percentage
+                        : splitMethod === "shares"
+                          ? s.shares
+                          : (s.originalAmount ?? s.amount),
+                    ),
+                  ]),
+                ),
+        },
+      },
+    };
+  });
+}
+
+export async function getSettlementSuggestions(
+  groupId: string,
+): Promise<{ error: string | null; data: SettlementPageData | null }> {
+  try {
+    const data = await withAuthenticatedUser(async (user) => {
+      const activeMember = await groupRepo.getActiveMember(groupId, user.id);
+      if (!activeMember) {
+        throw new UserError("You are not a member of this group.");
+      }
+      await addDueExpenses(groupId);
+
+      const [groupMembers, periods, balances, history] = await Promise.all([
+        groupRepo.getGroupMembers(groupId),
+        groupRepo.getGroupPeriods(groupId),
+        expenseRepo.getMemberBalances(groupId),
+        expenseRepo.getSettlementHistory(groupId),
+      ]);
+
+      return {
+        currentUserMemberId: activeMember.id,
+        isAdmin: isGroupAdmin(activeMember.role),
+        members: groupMembers.map((m) => ({
+          id: m.id,
+          name: m.name,
+          isCurrentUser: m.id === activeMember.id,
+          hasLeft: !!m.leftAt,
+          isGuest: m.isGuest,
+        })),
+        periods: periods.filter((p) => p.status === "open"),
+        closedPeriods: periods.filter((p) => p.status === "finalized"),
+        balances,
+        settlements: history,
+      };
+    });
+
+    return { error: null, data };
+  } catch (error) {
+    unstable_rethrow(error);
+    logger.error("Failed to load settlements", error as Error);
+    return { error: getUserErrorMessage(error), data: null };
   }
 }

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Familjen_Grotesk, Geist } from "next/font/google";
 import "./globals.css";
 import { AppConfig } from "../config/app-config";
+import { getAppUrl } from "../config/env";
 import { Toaster } from "@/ui/base/sonner";
 import { Providers } from "@/ui/shared/providers";
 
@@ -10,17 +11,21 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const familjen = Familjen_Grotesk({
+  variable: "--font-familjen",
+  subsets: ["latin", "latin-ext"],
 });
 
+const appUrl = getAppUrl();
+
 export const metadata: Metadata = {
+  // Chat apps need the full address of the link preview image
+  metadataBase: appUrl ? new URL(appUrl) : undefined,
   title: AppConfig.title,
   description: AppConfig.description,
+  // Link previews use each page's own title and description. A page that sets
+  // openGraph itself loses the image next to this file
   openGraph: {
-    title: AppConfig.title,
-    description: AppConfig.description,
     siteName: AppConfig.name,
     locale: AppConfig.locale,
     type: "website",
@@ -35,11 +40,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${familjen.variable} antialiased`}
         suppressHydrationWarning
       >
         <Providers>{children}</Providers>
-        <Toaster richColors position="top-center" />
+        <Toaster position="top-center" />
       </body>
     </html>
   );

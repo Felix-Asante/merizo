@@ -2,26 +2,35 @@
 
 import { Form } from "@/ui/base/form";
 import FormInput from "@/ui/shared/inputs/form-input";
-import { EyeIcon, EyeOffIcon, LockIcon, MailIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { PasswordInput } from "@/ui/shared/inputs/password-input";
+import { LockIcon, MailIcon } from "lucide-react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { Button } from "@/ui/base/button";
-import Link from "next/link";
 import type { LoginSchemaInput } from "@/validation/auth-validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema } from "@/validation/auth-validation";
 import { toast } from "sonner";
-import { authService } from "@/services/auth/auth-service";
+import { authService, isEmailNotVerified } from "@/services/auth/auth-service";
+import { AuthLayout } from "@/ui/shared/layouts/auth-layout";
+import { getErrorMessage } from "@/utils/errors";
+import { getJoinPath } from "@/utils/group/join-path";
+import { ConfirmEmailNotice } from "./confirm-email-notice";
 import { Logger } from "@/lib/logger";
 import { Spinner } from "@/ui/base/spinner";
 
 const logger = new Logger("LoginForm");
 
-export function LoginForm() {
-  const [showPassword, setShowPassword] = useState(false);
+interface LoginFormProps {
+  inviteCode: string | null;
+  /** From a link in an email, opened while logged out. */
+  groupId: string | null;
+}
+
+export function LoginForm({ inviteCode, groupId }: LoginFormProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
 
   const form = useForm<LoginSchemaInput>({
     resolver: zodResolver(loginSchema),
@@ -36,8 +45,24 @@ export function LoginForm() {
 
     try {
       await authService.login(data);
-      router.push("/");
+      // A full load, or "/" can still show the public page from before
+      window.location.assign(
+        inviteCode
+          ? getJoinPath(inviteCode)
+          : groupId
+            ? `/open/${encodeURIComponent(groupId)}`
+            : "/",
+      );
     } catch (err) {
+      if (isEmailNotVerified(err)) {
+        try {
+          await authService.sendVerificationEmail(data.email, inviteCode);
+        } catch (sendError) {
+          toast.error(getErrorMessage(sendError));
+        }
+        setUnverifiedEmail(data.email);
+        return;
+      }
       if (err instanceof Error) {
         toast.error(err.message);
       } else {
@@ -50,61 +75,69 @@ export function LoginForm() {
     }
   };
 
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
-        <FormInput
-          name="email"
-          label="Email"
-          placeholder="Email"
-          autoComplete="email"
-          startContent={
-            <MailIcon className="size-4 text-muted-foreground pointer-events-none" />
-          }
-        />
-        <FormInput
-          name="password"
-          label="Password"
-          placeholder="Password"
-          autoComplete="current-password"
-          startContent={
-            <LockIcon className="size-4 text-muted-foreground pointer-events-none" />
-          }
-          type={showPassword ? "text" : "password"}
-          endContent={
-            <button
-              type="button"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? (
-                <EyeOffIcon className="size-4" />
-              ) : (
-                <EyeIcon className="size-4" />
-              )}
-            </button>
-          }
-        />
+  if (unverifiedEmail) {
+    return (
+      <ConfirmEmailNotice email={unverifiedEmail} inviteCode={inviteCode} />
+    );
+  }
 
-        <div>
-          <Button
-            type="submit"
-            className="w-full h-11 text-base font-medium"
-            disabled={isLoading}
-          >
-            {isLoading ? <Spinner /> : <></>}
-            {isLoading ? "Logging in..." : "Log in"}
-          </Button>
-          <div className="flex justify-center mt-2">
-            <Link
-              href="/forgot-password"
-              className="text-xs font-medium text-foreground hover:text-primary transition-colors"
+  return (
+    <AuthLayout
+      title="Log in"
+      description={
+        inviteCode ? "Then you can join the group you were invited to" : undefined
+      }
+      footerText="Don't have an account?"
+      footerLink={inviteCode ? getJoinPath(inviteCode, "/signup") : "/signup"}
+      footerLinkText="Sign up"
+    >
+      <Form {...form}>
+        <form
+          method="post"
+          noValidate
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="space-y-5"
+        >
+          <FormInput
+            name="email"
+            label="Email"
+            placeholder="Email"
+            autoComplete="email"
+            startContent={
+              <MailIcon className="size-4 text-muted-foreground pointer-events-none" />
+            }
+          />
+          <PasswordInput
+            name="password"
+            label="Password"
+            placeholder="Password"
+            autoComplete="current-password"
+            startContent={
+              <LockIcon className="size-4 text-muted-foreground pointer-events-none" />
+            }
+          />
+
+          <div>
+            <Button
+              type="submit"
+              size="lg"
+            className="w-full"
+              disabled={isLoading}
             >
-              Forgot password?
-            </Link>
+              {isLoading ? <Spinner /> : <></>}
+              {isLoading ? "Logging in..." : "Log in"}
+            </Button>
+            <div className="flex justify-center mt-2">
+              <Link
+                href="/forgot-password"
+                className="text-xs font-medium text-foreground hover:text-primary transition-colors"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </div>
-        </div>
-      </form>
-    </Form>
+        </form>
+      </Form>
+    </AuthLayout>
   );
 }

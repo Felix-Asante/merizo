@@ -1,16 +1,28 @@
+import { INVITE_METADATA } from "@/config/app-config";
 import { LoginForm } from "@/ui/sections/auth/login-form";
-import { AuthLayout } from "@/ui/shared/layouts/auth-layout";
+import type { Metadata } from "next";
 
-export default function LoginPage() {
+/** Chat apps that open an invite link end up here. */
+export async function generateMetadata({
+  searchParams,
+}: PageProps<"/login">): Promise<Metadata> {
+  return (await searchParams).code ? INVITE_METADATA : {};
+}
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    code?: string | string[];
+    group?: string | string[];
+  }>;
+}) {
+  const { code, group } = await searchParams;
+
   return (
-    <AuthLayout
-      title="Welcome back"
-      description="Enter your credentials to continue to your account"
-      footerText="Don't have an account?"
-      footerLink="/signup"
-      footerLinkText="Sign up"
-    >
-      <LoginForm />
-    </AuthLayout>
+    <LoginForm
+      inviteCode={typeof code === "string" ? code : null}
+      groupId={typeof group === "string" ? group : null}
+    />
   );
 }

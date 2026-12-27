@@ -1,163 +1,111 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { SearchIcon, XIcon } from "lucide-react";
 import { Input } from "@/ui/base/input";
 import { cn } from "@/ui/utils";
-
-interface MemberOption {
-  id: string;
-  name: string;
-}
-
-interface PeriodOption {
-  id: string;
-  label: string;
-  status: string;
-}
+import { SearchIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useTransition, type ReactNode } from "react";
 
 interface ActivityFiltersProps {
-  members: MemberOption[];
-  periods: PeriodOption[];
-  selectedMemberId: string | undefined;
-  selectedPeriodId: string | undefined;
-  search: string;
-  onMemberChange: (memberId: string | undefined) => void;
-  onPeriodChange: (periodId: string | undefined) => void;
-  onSearchChange: (search: string) => void;
+  members: { id: string; name: string }[];
+  periods: { id: string; label: string }[];
+  values: { member?: string; month?: string; q?: string };
+  children: ReactNode;
 }
 
+const SELECT =
+  "h-11 min-w-0 rounded-[10px] border border-input bg-background px-3 text-sm";
+
+/** Filters live in the URL, so they survive opening an expense and going back. */
 export function ActivityFilters({
   members,
   periods,
-  selectedMemberId,
-  selectedPeriodId,
-  search,
-  onMemberChange,
-  onPeriodChange,
-  onSearchChange,
+  values,
+  children,
 }: ActivityFiltersProps) {
-  const hasFilters = selectedMemberId || selectedPeriodId || search;
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // "Clear filters" is a link, so the fields have to follow it
+  const hasFilters = Object.values(values).some(Boolean);
+  useEffect(() => {
+    if (!hasFilters) formRef.current?.reset();
+  }, [hasFilters]);
+
+  const apply = () => {
+    clearTimeout(timer.current);
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(formRef.current!)) {
+      if (value) params.set(key, String(value));
+    }
+    startTransition(() => router.replace(`/activity?${params}`));
+  };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      className="space-y-3"
-    >
-      <div className="relative">
-        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search expenses..."
-          className="h-11 rounded-xl pl-9 pr-9"
-        />
-        {search && (
-          <button
-            onClick={() => onSearchChange("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-accent transition-colors"
-          >
-            <XIcon className="size-3.5 text-muted-foreground" />
-          </button>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-xs font-medium text-muted-foreground">
-          Paid by
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <FilterChip
-            label="All"
-            isActive={!selectedMemberId}
-            onClick={() => onMemberChange(undefined)}
+    <>
+      <form
+        ref={formRef}
+        action="/activity"
+        onSubmit={(e) => {
+          e.preventDefault();
+          apply();
+        }}
+        className="grid gap-3 grid-cols-2 md:grid-cols-[1fr_12rem_12rem] mb-6"
+      >
+        <div className="relative col-span-2 md:col-span-1">
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Input
+            type="search"
+            name="q"
+            aria-label="Search activity"
+            defaultValue={values.q}
+            placeholder="Search"
+            className="h-11 rounded-[10px] pl-9"
+            onChange={() => {
+              clearTimeout(timer.current);
+              timer.current = setTimeout(apply, 300);
+            }}
           />
-          {members.map((m) => (
-            <FilterChip
-              key={m.id}
-              label={m.name.split(" ")[0]}
-              isActive={selectedMemberId === m.id}
-              onClick={() =>
-                onMemberChange(selectedMemberId === m.id ? undefined : m.id)
-              }
-            />
-          ))}
         </div>
-      </div>
-
-      {periods.length > 0 && (
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-muted-foreground">
-            Period
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <FilterChip
-              label="All"
-              isActive={!selectedPeriodId}
-              onClick={() => onPeriodChange(undefined)}
-            />
-            {periods.map((p) => (
-              <FilterChip
-                key={p.id}
-                label={p.label}
-                isActive={selectedPeriodId === p.id}
-                onClick={() =>
-                  onPeriodChange(selectedPeriodId === p.id ? undefined : p.id)
-                }
-                badge={p.status === "finalized" ? "Settled" : undefined}
-              />
+          <select
+            name="member"
+            aria-label="Person"
+            defaultValue={values.member}
+            onChange={apply}
+            className={SELECT}
+          >
+            <option value="">Everyone</option>
+            {members.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
             ))}
-          </div>
-        </div>
-      )}
-
-      {hasFilters && (
-        <button
-          onClick={() => {
-            onMemberChange(undefined);
-            onPeriodChange(undefined);
-            onSearchChange("");
-          }}
-          className="text-xs text-primary font-medium hover:underline"
-        >
-          Clear all filters
-        </button>
-      )}
-    </motion.div>
-  );
-}
-
-function FilterChip({
-  label,
-  isActive,
-  onClick,
-  badge,
-}: {
-  label: string;
-  isActive: boolean;
-  onClick: () => void;
-  badge?: string;
-}) {
-  return (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.95 }}
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all",
-        isActive
-          ? "bg-primary text-primary-foreground shadow-sm"
-          : "bg-muted/50 text-muted-foreground hover:bg-muted",
-      )}
-    >
-      {label}
-      {badge && (
-        <span className="text-[9px] px-1 py-0.5 rounded bg-background/20">
-          {badge}
-        </span>
-      )}
-    </motion.button>
+          </select>
+          <select
+            name="month"
+            aria-label="Month"
+            defaultValue={values.month}
+            onChange={apply}
+            className={SELECT}
+          >
+            <option value="">All months</option>
+            {periods.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+      </form>
+      <div
+        aria-busy={isPending}
+        className={cn("transition-opacity", isPending && "opacity-50")}
+      >
+        {children}
+      </div>
+    </>
   );
 }

@@ -2,26 +2,30 @@
 import { Button } from "@/ui/base/button";
 import { Form } from "@/ui/base/form";
 import FormInput from "@/ui/shared/inputs/form-input";
-import { EyeIcon, EyeOffIcon, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { PasswordInput } from "@/ui/shared/inputs/password-input";
+import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
+  PASSWORD_RULES,
   signupSchema,
   type SignupSchemaInput,
 } from "@/validation/auth-validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { authService } from "@/services/auth/auth-service";
+import { AuthLayout } from "@/ui/shared/layouts/auth-layout";
+import { getJoinPath } from "@/utils/group/join-path";
+import { ConfirmEmailNotice } from "./confirm-email-notice";
 import { Logger } from "@/lib/logger";
 
 const logger = new Logger("SignupForm");
+const LINK = "text-foreground underline underline-offset-4";
 
-export function SignupForm() {
-  const router = useRouter();
+export function SignupForm({ inviteCode }: { inviteCode: string | null }) {
+  const [sentTo, setSentTo] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const form = useForm<SignupSchemaInput>({
     resolver: zodResolver(signupSchema),
@@ -37,9 +41,8 @@ export function SignupForm() {
     setIsLoading(true);
 
     try {
-      await authService.signup(data);
-      toast.success("Account created successfully. You can now log in.");
-      router.push("/login");
+      await authService.signup(data, inviteCode);
+      setSentTo(data.email);
     } catch (err) {
       if (err instanceof Error) {
         toast.error(err.message);
@@ -53,76 +56,80 @@ export function SignupForm() {
     }
   };
 
-  return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(handleSubmit)}
-        className="gap-5 grid sm:grid-cols-2"
-      >
-        <FormInput
-          name="name"
-          label="Name"
-          placeholder="Full Name"
-          autoComplete="name"
-        />
-        <FormInput
-          name="email"
-          label="Email"
-          placeholder="Email"
-          autoComplete="email"
-        />
-        <FormInput
-          name="password"
-          label="Password"
-          placeholder="Password"
-          autoComplete="new-password"
-          type={showPassword ? "text" : "password"}
-          endContent={
-            <button
-              type="button"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? (
-                <EyeOffIcon className="size-4" />
-              ) : (
-                <EyeIcon className="size-4" />
-              )}
-            </button>
-          }
-        />
-        <FormInput
-          name="confirmPassword"
-          label="Confirm Password"
-          placeholder="Confirm Password"
-          autoComplete="new-password"
-          type={showConfirmPassword ? "text" : "password"}
-          endContent={
-            <button
-              type="button"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-            >
-              {showConfirmPassword ? (
-                <EyeOffIcon className="size-4" />
-              ) : (
-                <EyeIcon className="size-4" />
-              )}
-            </button>
-          }
-        />
+  if (sentTo) {
+    return <ConfirmEmailNotice email={sentTo} inviteCode={inviteCode} />;
+  }
 
-        <div className="sm:col-span-2">
-          <Button
-            type="submit"
-            className="w-full h-11 text-base font-medium"
-            disabled={isLoading}
-          >
-            {isLoading ? <Loader2 className="size-4 animate-spin" /> : <></>}
-            {isLoading ? "Creating account..." : "Sign up"}
-          </Button>
-        </div>
-      </form>
-    </Form>
+  return (
+    <AuthLayout
+      title="Create an account"
+      description={
+        inviteCode
+          ? "Then you can join the group you were invited to"
+          : "Free for you and everyone you share costs with"
+      }
+      footerText="Already have an account?"
+      footerLink={inviteCode ? getJoinPath(inviteCode, "/login") : "/login"}
+      footerLinkText="Log in"
+    >
+      <Form {...form}>
+        <form
+          // Keeps the password out of the URL if submitted before hydration
+          method="post"
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="space-y-5"
+          noValidate
+        >
+          <FormInput
+            name="name"
+            label="Name"
+            placeholder="Your name"
+            autoComplete="name"
+          />
+          <FormInput
+            name="email"
+            label="Email"
+            placeholder="Email"
+            autoComplete="email"
+          />
+          <PasswordInput
+            name="password"
+            description={PASSWORD_RULES}
+            label="Password"
+            placeholder="Password"
+            autoComplete="new-password"
+          />
+          <PasswordInput
+            name="confirmPassword"
+            label="Confirm password"
+            placeholder="Confirm password"
+            autoComplete="new-password"
+          />
+
+          <div>
+            <Button
+              type="submit"
+              size="lg"
+            className="w-full"
+              disabled={isLoading}
+            >
+              {isLoading ? <Loader2 className="size-4 animate-spin" /> : <></>}
+              {isLoading ? "Creating account..." : "Sign up"}
+            </Button>
+            <p className="mt-4 text-sm text-muted-foreground text-pretty">
+              By signing up you agree to the{" "}
+              <Link href="/terms" target="_blank" className={LINK}>
+                terms
+              </Link>
+              . The{" "}
+              <Link href="/privacy" target="_blank" className={LINK}>
+                privacy policy
+              </Link>{" "}
+              says what Merizo stores.
+            </p>
+          </div>
+        </form>
+      </Form>
+    </AuthLayout>
   );
 }

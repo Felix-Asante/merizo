@@ -1,58 +1,63 @@
 "use client";
 
-import { useFormContext } from "react-hook-form";
-import { motion, AnimatePresence } from "framer-motion";
-import { CheckIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/ui/base/button";
 import type { ExpenseFormValues } from "@/validation/expense-validation";
+import { useFormContext } from "react-hook-form";
 
 interface SubmitButtonProps {
-  isLoading: boolean;
   isSuccess: boolean;
+  isEditing: boolean;
 }
 
-export function SubmitButton({ isLoading, isSuccess }: SubmitButtonProps) {
-  const { formState } = useFormContext<ExpenseFormValues>();
-  const isDisabled = !formState.isValid || isLoading || isSuccess;
+export function SubmitButton({ isSuccess, isEditing }: SubmitButtonProps) {
+  const { formState, watch } = useFormContext<ExpenseFormValues>();
+  const [
+    amount,
+    currency,
+    exchangeRate,
+    title,
+    category,
+    paidById,
+    participantIds,
+  ] = watch([
+    "amount",
+    "currency",
+    "exchangeRate",
+    "title",
+    "category",
+    "paidById",
+    "participantIds",
+  ]);
+  const isSaving = formState.isSubmitting || isSuccess;
+  const missing =
+    amount <= 0
+      ? "Enter an amount"
+      : currency && !exchangeRate
+        ? "Enter the exchange rate"
+        : !title.trim()
+          ? "Add a title"
+          : !category
+            ? "Choose a category"
+            : !paidById
+              ? "Choose who paid"
+              : participantIds.length === 0
+                ? "Choose who shares this"
+                : "Check the split";
 
   return (
-    <div className="sticky bottom-0 -mx-4 px-4 pt-4 pb-6 bg-background/80 backdrop-blur-lg border-t border-border/50 mt-4 z-10">
+    <div className="sticky bottom-16 lg:static -mx-4 px-4 py-3 lg:m-0 lg:p-0 bg-background border-t lg:border-0 z-10 flex flex-col lg:flex-row-reverse lg:justify-end lg:items-center gap-2 lg:gap-4">
+      {!formState.isValid && (
+        <p role="status" className="text-sm text-muted-foreground text-center">
+          {missing}
+        </p>
+      )}
       <Button
         type="submit"
-        disabled={isDisabled}
-        className="w-full h-12 text-base font-semibold rounded-xl"
+        size="lg"
+        disabled={!formState.isValid || isSaving}
+        className="w-full lg:w-auto"
       >
-        <AnimatePresence mode="wait">
-          {isSuccess ? (
-            <motion.span
-              key="success"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="flex items-center gap-2"
-            >
-              <CheckIcon className="size-5" />
-              Added!
-            </motion.span>
-          ) : isLoading ? (
-            <motion.span
-              key="loading"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex items-center gap-2"
-            >
-              <Loader2Icon className="size-5 animate-spin" />
-              Adding...
-            </motion.span>
-          ) : (
-            <motion.span
-              key="idle"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-            >
-              Add Expense
-            </motion.span>
-          )}
-        </AnimatePresence>
+        {isSaving ? "Saving..." : isEditing ? "Save changes" : "Add expense"}
       </Button>
     </div>
   );

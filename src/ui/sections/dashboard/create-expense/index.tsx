@@ -1,74 +1,99 @@
 "use client";
 "use memo";
-import { useActiveGroupMembers } from "@/hooks/api/use-active-group-members";
-import { useCurrentUser } from "@/hooks/api/use-current-user";
 import { Form } from "@/ui/base/form";
 import {
   expenseSchema,
   type ExpenseFormValues,
 } from "@/validation/expense-validation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ExpenseInfoSection } from "./expense-info-section";
-import { ExpenseNavbar } from "./expense-navbar";
-import { PaidBySection } from "./paid-by-section";
-import { SplitBetweenSection } from "./split-between-section";
-import { SplitMethodSection } from "./split-method-section";
-import { SplitPreview } from "./split-preview";
+import { ExpenseOptions } from "./expense-options";
+import { ExpenseReceipt } from "./expense-receipt";
 import { SubmitButton } from "./submit-button";
-import { useMutation } from "@tanstack/react-query";
-import { createExpense } from "@/services/expenses/expense-actions";
+import type { ExpenseFormData } from "@/types/expenses";
+import { useCurrency } from "@/hooks/use-currency";
+import { PageNavbar } from "@/ui/shared/navigation/page-navbar";
+import { createExpense, updateExpense } from "@/services/expenses/expense-actions";
+import { updateRecurringExpense } from "@/services/expenses/recurring-actions";
 import { Logger } from "@/lib/logger";
-import { getErrorMessage } from "@/utils/errors";
+import { getStartingSplits } from "@/utils/expense/split-calculator";
+import { getToday } from "@/utils/date";
+import type { RepeatFrequency } from "@/utils/expense/recurrence";
 import { useRouter } from "next/navigation";
 
-const logger = new Logger("CreateExpensePage");
+const logger = new Logger("ExpenseForm");
 
-export function CreateExpense() {
+type LastChoices = Pick<ExpenseFormValues, "paidById" | "splitMethod">;
+const storageKey = (groupId: string) => `merizo:last-expense:${groupId}`;
+
+function readLastChoices(groupId: string): LastChoices | null {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey(groupId)) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+function saveLastChoices(groupId: string, values: LastChoices) {
+  try {
+    const { paidById, splitMethod } = values;
+    localStorage.setItem(
+      storageKey(groupId),
+      JSON.stringify({ paidById, splitMethod }),
+    );
+  } catch {
+    // Storage can be blocked. It's only a convenience.
+  }
+}
+
+interface ExpenseFormProps {
+  data: ExpenseFormData;
+  /** Starts with this chosen and the options open. */
+  defaultRepeat?: RepeatFrequency;
+}
+
+export function ExpenseForm({ data, defaultRepeat }: ExpenseFormProps) {
+  const { groupId, currentMemberId, members, rates, expense } = data;
+  const isRecurring = !!expense?.isRecurring;
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
-
-  const {
-    members,
-    isLoading: isMembersLoading,
-    activeGroup,
-  } = useActiveGroupMembers();
-
-  const { currentUser } = useCurrentUser();
-
-  const currentUserMember = members.find((m) => m.userId === currentUser?.id);
-
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseSchema),
     mode: "onChange",
-    defaultValues: {
+    defaultValues: expense?.values ?? {
       title: "",
       amount: 0,
       date: "",
       note: "",
-      paidById: currentUserMember?.id ?? "",
+      paidById: currentMemberId,
       participantIds: members.map((m) => m.id),
       splitMethod: "equal",
       customSplits: {},
+      repeat: defaultRepeat ?? null,
     },
   });
 
   useEffect(() => {
-    if (!form.getValues("date")) {
-      form.setValue("date", new Date().toISOString().split("T")[0]);
-    }
-  }, []);
+    if (expense) return;
+    form.setValue("date", getToday());
 
-  const createExpenseMutation = useMutation({
-    mutationFn: createExpense,
-  });
+    // Start from the choices used last time in this group
+    const last = readLastChoices(groupId);
+    if (members.some((m) => m.id === last?.paidById)) {
+      form.setValue("paidById", last!.paidById);
+    }
+    if (last?.splitMethod === "percentage" || last?.splitMethod === "shares") {
+      form.setValue("splitMethod", last.splitMethod);
+    }
+  }, [expense, form, groupId, members]);
 
   const splitMethod = form.watch("splitMethod");
   const participantIds = form.watch("participantIds");
   const amount = form.watch("amount");
+  const { decimals, format } = useCurrency(form.watch("currency"));
 
   useEffect(() => {
     if (splitMethod === "equal") {
@@ -86,118 +111,101 @@ export function CreateExpense() {
 
     if (!needsInit) return;
 
-    const splits: Record<string, number> = {};
-    if (splitMethod === "exact") {
-      const share = amount / participants.length;
-      participants.forEach((id) => {
-        splits[id] = Math.round(share * 100) / 100;
-      });
-    } else {
-      const pct = 100 / participants.length;
-      participants.forEach((id) => {
-        splits[id] = Math.round(pct * 100) / 100;
-      });
-    }
-    form.setValue("customSplits", splits);
-  }, [splitMethod, amount, participantIds?.slice().sort().join(",") ?? ""]);
+    const starting = getStartingSplits(
+      splitMethod,
+      amount,
+      participants,
+      decimals,
+    );
+    form.setValue(
+      "customSplits",
+      // Shares don't have to add up, so someone new leaves the others as they are
+      splitMethod === "shares" ? { ...starting, ...currentSplits } : starting,
+      { shouldValidate: true },
+    );
+  }, [splitMethod, participantIds, amount, decimals, form]);
 
-  useEffect(() => {
-    if (currentUserMember?.id) {
-      form.setValue("paidById", currentUserMember.id);
-    }
-  }, [currentUserMember?.id]);
-
-  useEffect(() => {
-    const ids = members.map((m) => m.id);
-    form.setValue("participantIds", ids);
-  }, [
-    members
-      .map((m) => m.id)
-      .sort()
-      .join(","),
-  ]);
-
-  const handleSubmit = async (data: ExpenseFormValues) => {
+  const handleSubmit = async (values: ExpenseFormValues) => {
     try {
-      if (!activeGroup) {
-        toast.error("No active group found. Please select a group.");
+      const { error } = expense
+        ? await (isRecurring ? updateRecurringExpense : updateExpense)(
+            groupId,
+            expense.id,
+            values,
+          )
+        : await createExpense(groupId, values);
+      if (error) {
+        toast.error(error);
         return;
       }
 
-      const result = await createExpenseMutation.mutateAsync({
-        amount: data.amount,
-        title: data.title,
-        date: data.date,
-        note: data.note ?? null,
-        splitMethod: data.splitMethod,
-        paidById: data.paidById,
-        participantIds: data.participantIds,
-        customSplits: data.customSplits,
-        groupId: activeGroup.id,
-      });
-
-      if (result.error) {
-        const errorMessage = getErrorMessage(result.error);
-        logger.error("Failed to add expense", result.error as Error, { data });
-        toast.error(errorMessage ?? "Failed to add expense. Please try again.");
-        return;
-      }
+      if (!expense) saveLastChoices(groupId, values);
       setIsSuccess(true);
-      toast.success("Expense added successfully!");
-      setTimeout(() => {
-        setIsSuccess(false);
-        form.reset({
-          participantIds: members.map((m) => m.id),
-          paidById: currentUserMember?.id,
-          splitMethod: "equal",
-          customSplits: {},
-          amount: 0,
-          note: "",
-        });
-        router.push("/activity");
-      }, 1500);
+      toast.success(
+        isRecurring
+          ? "Recurring expense updated"
+          : expense
+            ? "Expense updated"
+            : "Expense added",
+        { description: `${format(values.amount)} for ${values.title}` },
+      );
+      setTimeout(
+        () =>
+          expense
+            ? router.replace(
+                isRecurring ? "/recurring" : `/expenses/${expense.id}`,
+              )
+            : router.push("/activity"),
+        1000,
+      );
     } catch (error) {
-      const errorMessage = getErrorMessage(error);
-      logger.error("Failed to add expense", error as Error, {
-        ...data,
-        groupId: activeGroup?.id,
-        errorMessage,
-      });
-      toast.error(errorMessage ?? "Failed to add expense. Please try again.");
+      logger.error("Failed to save expense", error as Error);
+      toast.error("Something went wrong. Please try again.");
     }
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-      className="max-w-2xl mx-auto"
-    >
-      <ExpenseNavbar />
+    <div className="max-w-3xl xl:max-w-5xl mx-auto">
+      <PageNavbar
+        title={
+          isRecurring
+            ? "Edit recurring expense"
+            : expense
+              ? "Edit expense"
+              : "Add expense"
+        }
+        hasBack
+      />
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-          <ExpenseInfoSection />
-          <PaidBySection
-            members={members}
-            isMembersLoading={isMembersLoading}
-          />
-          <SplitBetweenSection
-            members={members}
-            isMembersLoading={isMembersLoading}
-          />
-          <SplitMethodSection members={members} />
-          <SplitPreview
-            members={members}
-            currentUserId={currentUserMember?.id ?? ""}
-          />
-          <SubmitButton
-            isLoading={createExpenseMutation.isPending}
-            isSuccess={isSuccess}
-          />
+        <form
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="grid grid-cols-1 gap-10 items-start xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-14"
+        >
+          <div className="space-y-8">
+            <ExpenseInfoSection rates={rates} />
+            <ExpenseOptions
+              members={members}
+              currentMemberId={currentMemberId}
+              defaultOpen={!!expense || !!defaultRepeat}
+              canRepeat={!expense || isRecurring}
+              isRecurring={isRecurring}
+            />
+            <div className="hidden lg:block">
+              <SubmitButton isEditing={!!expense} isSuccess={isSuccess} />
+            </div>
+          </div>
+          <div className="xl:sticky xl:top-8">
+            <ExpenseReceipt
+              members={members}
+              currentMemberId={currentMemberId}
+            />
+          </div>
+          <div className="contents lg:hidden">
+            <SubmitButton isEditing={!!expense} isSuccess={isSuccess} />
+          </div>
         </form>
       </Form>
-    </motion.div>
+    </div>
   );
 }

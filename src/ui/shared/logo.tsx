@@ -1,9 +1,17 @@
-import { WalletCardsIcon } from "lucide-react";
+import { cn } from "@/ui/utils";
 
-export function Logo() {
+/** A coin cut in half, with the halves sliding apart. */
+export function Logo({ className }: { className?: string }) {
   return (
-    <div className="inline-flex items-center justify-center size-12 rounded-xl bg-primary/10 mb-4">
-      <WalletCardsIcon className="size-6 text-primary" />
-    </div>
+    <svg
+      viewBox="0 0 32 32"
+      aria-hidden
+      className={cn("size-8 shrink-0", className)}
+    >
+      <g transform="rotate(35 16 16)">
+        <path d="M14.9 1.5a13 13 0 0 0 0 26Z" className="fill-lime-500" />
+        <path d="M17.1 4.5a13 13 0 0 1 0 26Z" className="fill-lime-200" />
+      </g>
+    </svg>
   );
 }
