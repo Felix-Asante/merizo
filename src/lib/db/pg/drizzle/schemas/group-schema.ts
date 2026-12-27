@@ -5,8 +5,6 @@ import {
   timestamp,
   uniqueIndex,
   index,
-  type PgColumn,
-  type PgTableWithColumns,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 import { relations } from "drizzle-orm";

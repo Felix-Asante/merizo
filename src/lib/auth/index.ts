@@ -2,14 +2,19 @@ import { betterAuth } from "better-auth";
 import {
   APIError,
   createAuthMiddleware,
+  getIP,
   getSessionFromCtx,
 } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization } from "better-auth/plugins";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { after } from "next/server";
+import { createHash } from "node:crypto";
 
+import { checkLimit, resetLimit } from "@/services/auth/rate-limit";
+import { UserError } from "@/utils/errors/user-error";
 import db from "../db/pg";
+import { AccountRepo } from "../db/pg/drizzle/account-repo";
 import * as schemas from "../db/pg/drizzle/schemas";
 import {
   sendExistingAccountEmail,
@@ -57,6 +62,40 @@ const guardGroupEndpoints = createAuthMiddleware(async (ctx) => {
   if (!membership) throw new APIError("FORBIDDEN");
 });
 
+const LOGIN_PATH = "/sign-in/email";
+const accountRepo = new AccountRepo(db);
+
+/** Hashed, because people also type emails that have no account here. */
+function getLoginKeys(email: unknown, ip: string | null) {
+  const hash = createHash("sha256")
+    .update(String(email).toLowerCase())
+    .digest("hex");
+  return { fromHere: `${hash}:${ip}`, fromAnywhere: hash };
+}
+
+/** Better Auth only limits per IP address, which still allows slow guessing. */
+const limitLogins = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== LOGIN_PATH || !ctx.request) return;
+
+  const ip = getIP(ctx.request, ctx.context.options);
+  const keys = getLoginKeys(ctx.body?.email, ip);
+  try {
+    // In this order, tries that are already blocked here don't count everywhere
+    await checkLimit("login", keys.fromHere);
+    await checkLimit("login-anywhere", keys.fromAnywhere);
+  } catch (error) {
+    if (!(error instanceof UserError)) throw error;
+    throw new APIError("TOO_MANY_REQUESTS", { message: error.message });
+  }
+});
+
+const resetLoginLimit = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== LOGIN_PATH || !ctx.request || !ctx.context.newSession) return;
+
+  const ip = getIP(ctx.request, ctx.context.options);
+  await resetLimit("login", getLoginKeys(ctx.body.email, ip).fromHere);
+});
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -83,7 +122,28 @@ export const auth = betterAuth({
   advanced: { backgroundTasks: { handler: (task) => after(task) } },
   // Would skip the guess limit and the email in our changePassword action
   disabledPaths: ["/change-password"],
-  hooks: { before: guardGroupEndpoints },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      await guardGroupEndpoints(ctx);
+      await limitLogins(ctx);
+    }),
+    after: resetLoginLimit,
+  },
+  rateLimit: {
+    // Read on every page, and there's nothing to guess
+    customRules: { "/get-session": false },
+    // In the database, because each server instance has its own memory
+    customStorage: {
+      consume: async (key, { window, max }) => {
+        const count = await accountRepo.countAttempt(
+          `auth:${key}`,
+          window * 1000,
+        );
+        const allowed = count <= max;
+        return { allowed, retryAfter: allowed ? null : window };
+      },
+    },
+  },
   databaseHooks: {
     session: {
       create: {

@@ -44,7 +44,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Your logins:</strong> the IP address and browser of each
-            device you&apos;re logged in on, to keep your account safe.
+            device you&apos;re logged in on, to keep your account safe. The IP
+            address of recent requests like logging in or signing up is also kept
+            for about a day, to stop people guessing passwords.
           </li>
           <li>
             <strong>Emails sent:</strong> when you last got a payment reminder

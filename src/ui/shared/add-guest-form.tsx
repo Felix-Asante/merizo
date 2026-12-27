@@ -11,7 +11,7 @@ export function AddGuestForm({ groupId }: { groupId: string }) {
   const [name, setName] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent) => {
     e.preventDefault();
     startTransition(async () => {
       try {
