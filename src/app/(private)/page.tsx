@@ -14,7 +14,7 @@ export default async function Home() {
       getCurrentUser(),
     ]);
 
-  const group = groups.find((g) => g.id === activeGroupId) ?? groups[0];
+  const group = groups.find((g: any) => g.id === activeGroupId) ?? groups[0];
   if (!group) {
     return (
       <NoGroupView
