@@ -81,7 +81,7 @@ function Feature({
   );
 }
 
-/** What signed-out visitors see. */
+/** The public page, at "/". */
 export function LandingPage() {
   return (
     <div className="bg-paper text-ink overflow-x-clip">

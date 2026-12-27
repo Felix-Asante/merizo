@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 
 export async function GET() {
   const groupId = await getActiveOrganizationId();
-  if (!groupId) redirect("/");
+  if (!groupId) redirect("/home");
 
   try {
     const { file, groupName } = await getGroupSpreadsheet(groupId);

@@ -70,7 +70,7 @@ export function CreateGroup({ userName }: { userName: string }) {
       }
       form.reset();
       setTimeout(() => {
-        router.push("/");
+        router.push("/home");
       }, 1200);
     } catch (error) {
       toast.error("Failed to create group. Please try again.");

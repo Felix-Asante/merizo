@@ -67,7 +67,7 @@ export function JoinGroup({ code, group, status, email }: JoinGroupProps) {
 
   const open = async (groupId: string) => {
     await setActiveGroupClient(groupId);
-    router.push("/");
+    router.push("/home");
   };
 
   const join = () =>
@@ -134,7 +134,7 @@ export function JoinGroup({ code, group, status, email }: JoinGroupProps) {
             )}
             {status !== "member" && (
               <Link
-                href="/"
+                href="/home"
                 className={cn(
                   buttonVariants({ variant: "ghost", size: "lg" }),
                   !group || status === "requested"

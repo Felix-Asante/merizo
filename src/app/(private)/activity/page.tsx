@@ -15,7 +15,7 @@ export default async function ActivityRoute({
   searchParams: Promise<Record<keyof Params, string | string[] | undefined>>;
 }) {
   const groupId = await getActiveOrganizationId();
-  if (!groupId) redirect("/");
+  if (!groupId) redirect("/home");
 
   const raw = await searchParams;
   const text = (key: keyof Params) =>

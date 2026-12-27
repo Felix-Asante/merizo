@@ -14,7 +14,7 @@ import { describeOpenBalance } from "./member-list";
 import { SettingsRow } from "@/ui/shared/settings-row";
 
 // A full load, because the browser still holds the group that's gone
-const goHome = () => window.location.assign("/");
+const goHome = () => window.location.assign("/home");
 
 export function GroupExit({
   group,

@@ -21,7 +21,7 @@ import { GroupSwitcher } from "./group-switcher";
 import { isInSection } from "./is-in-section";
 
 const navItems = [
-  { href: "/", icon: HouseIcon, label: "Home" },
+  { href: "/home", icon: HouseIcon, label: "Home" },
   { href: "/activity", icon: ReceiptTextIcon, label: "Activity" },
   { href: "/spending", icon: ChartColumnIcon, label: "Spending" },
   { href: "/recurring", icon: RepeatIcon, label: "Recurring" },

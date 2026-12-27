@@ -18,7 +18,7 @@ export function BottomNav() {
     <nav className="fixed bottom-0 inset-x-0 z-40 bg-sidebar border-t pb-[env(safe-area-inset-bottom)] lg:hidden">
       <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
         <NavTab
-          href="/"
+          href="/home"
           icon={HouseIcon}
           label="Home"
           subPages={["/spending", "/recurring"]}

@@ -45,13 +45,13 @@ export function LoginForm({ inviteCode, groupId }: LoginFormProps) {
 
     try {
       await authService.login(data);
-      // A full load, or "/" can still show the public page from before
+      // A full load, so no page kept from before the login is shown
       window.location.assign(
         inviteCode
           ? getJoinPath(inviteCode)
           : groupId
             ? `/open/${encodeURIComponent(groupId)}`
-            : "/",
+            : "/home",
       );
     } catch (err) {
       if (isEmailNotVerified(err)) {

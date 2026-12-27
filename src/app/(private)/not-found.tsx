@@ -9,7 +9,7 @@ export default function PrivateNotFound() {
         It may have been deleted, or it belongs to another group.
       </p>
       <Link
-        href="/"
+        href="/home"
         className={buttonVariants({ variant: "outline", size: "sm" })}
       >
         Go to home

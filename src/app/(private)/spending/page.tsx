@@ -9,7 +9,7 @@ export default async function SpendingPage({
   searchParams: Promise<{ month?: string | string[] }>;
 }) {
   const groupId = await getActiveOrganizationId();
-  if (!groupId) redirect("/");
+  if (!groupId) redirect("/home");
 
   const { month } = await searchParams;
   return (

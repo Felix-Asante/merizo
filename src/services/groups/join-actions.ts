@@ -131,7 +131,7 @@ export async function answerJoinRequest(
       (m) => m.id === member.id,
     );
     if (joined) {
-      const url = new URL("/", getAppUrl()).href;
+      const url = new URL("/home", getAppUrl()).href;
       sendLater(() => sendJoinApprovedEmail(joined.email, group.name, url));
     }
   });

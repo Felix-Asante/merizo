@@ -18,7 +18,7 @@ export default async function EmailVerifiedPage({
   const inviteCode = typeof code === "string" ? code : null;
 
   if (!error && (await isAuthenticated())) {
-    redirect(inviteCode ? getJoinPath(inviteCode) : "/");
+    redirect(inviteCode ? getJoinPath(inviteCode) : "/home");
   }
 
   return (

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 export default async function RecurringPage() {
   const groupId = await getActiveOrganizationId();
-  if (!groupId) redirect("/");
+  if (!groupId) redirect("/home");
 
   return (
     <RecurringList groupId={groupId} data={await getRecurringExpenses(groupId)} />

@@ -14,7 +14,7 @@ export default async function JoinPage({
   searchParams: Promise<{ code?: string | string[] }>;
 }) {
   const { code } = await searchParams;
-  if (typeof code !== "string" || !code.trim()) redirect("/");
+  if (typeof code !== "string" || !code.trim()) redirect("/home");
 
   const user = await getCurrentUser();
   if (!user) redirect(getJoinPath(code, "/login"));
