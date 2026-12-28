@@ -1,5 +1,3 @@
-import type { member } from "@/lib/db/pg/drizzle/schemas";
-
 export type UserGroup = {
   id: string;
   name: string;

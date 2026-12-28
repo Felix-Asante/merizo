@@ -4,14 +4,14 @@ import { Button } from "@/ui/base/button";
 import { Input } from "@/ui/base/input";
 import { getJoinPath } from "@/utils/group/join-path";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 
 export function JoinGroupForm() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     if (!code.trim()) {
       setError("Please enter a group code");

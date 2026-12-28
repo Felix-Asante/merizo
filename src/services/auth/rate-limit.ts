@@ -10,6 +10,18 @@ const LIMITS = {
     windowMs: 15 * MINUTE_MS,
     message: "Too many attempts. Try again in 15 minutes.",
   },
+  // One email address from one place
+  login: {
+    max: 10,
+    windowMs: 15 * MINUTE_MS,
+    message: "Too many attempts. Try again in 15 minutes.",
+  },
+  // The same address from everywhere. High, so a stranger can't easily lock someone out
+  "login-anywhere": {
+    max: 100,
+    windowMs: 60 * MINUTE_MS,
+    message: "Too many attempts. Try again in an hour.",
+  },
   // Opening an invite and joining with it count separately
   "group-code": {
     max: 30,
@@ -36,13 +48,13 @@ const repo = new AccountRepo(db);
  * Throws when someone does this too often. Call it before the work and outside
  * its transaction: parallel tries can't get around it, and failed ones count.
  */
-export async function checkLimit(name: Limit, userId: string) {
+export async function checkLimit(name: Limit, who: string) {
   const { max, windowMs, message } = LIMITS[name];
-  if ((await repo.countAttempt(`${name}:${userId}`, windowMs)) > max) {
+  if ((await repo.countAttempt(`${name}:${who}`, windowMs)) > max) {
     throw new UserError(message);
   }
 }
 
-export async function resetLimit(name: Limit, userId: string) {
-  await repo.clearAttempts(`${name}:${userId}`);
+export async function resetLimit(name: Limit, who: string) {
+  await repo.clearAttempts(`${name}:${who}`);
 }
